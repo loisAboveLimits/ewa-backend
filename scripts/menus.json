@@ -1,5 +1,5 @@
 {
-    "exported": "2026-11-29T08:21:46+03:00",
+    "exported": "2026-11-29T10:01:04+03:00",
     "site": "PORTAL",
     "menus": [
         {
@@ -9,6 +9,181 @@
                 "description": "EWA Main Navigation"
             },
             "links": [
+                {
+                    "uuid": "997b16b1-fd8b-4098-b63f-dde7d645657c",
+                    "langcode": "en",
+                    "title": "About Ewa",
+                    "description": "",
+                    "link": "internal:/about#about",
+                    "options": [],
+                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
+                    "weight": -50,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "عن الأكاديمية",
+                            "description": ""
+                        }
+                    }
+                },
+                {
+                    "uuid": "2f99212b-2cc9-4e20-9555-48d181043a38",
+                    "langcode": "en",
+                    "title": "Diploma Programs",
+                    "description": "",
+                    "link": "internal:/programs?type=9",
+                    "options": [],
+                    "parent": "menu_link_content:22f47a4e-3a30-4e3a-8745-ec9ff9a46beb",
+                    "weight": -50,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "دورات الدبلوم",
+                            "description": ""
+                        }
+                    }
+                },
+                {
+                    "uuid": "404d5a14-7f9b-472a-96b1-3a255ec45752",
+                    "langcode": "en",
+                    "title": "Our Values",
+                    "description": "",
+                    "link": "internal:/about#values",
+                    "options": [],
+                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
+                    "weight": -49,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "قيمنا",
+                            "description": ""
+                        }
+                    }
+                },
+                {
+                    "uuid": "52dbfa7a-cb83-46fb-9ab3-cc74622940aa",
+                    "langcode": "en",
+                    "title": "Short Courses",
+                    "description": "",
+                    "link": "internal:/programs?type=11",
+                    "options": [],
+                    "parent": "menu_link_content:22f47a4e-3a30-4e3a-8745-ec9ff9a46beb",
+                    "weight": -49,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "دورات قصيرة",
+                            "description": ""
+                        }
+                    }
+                },
+                {
+                    "uuid": "db21c948-f08f-4d0e-9c0b-502a3bf34ba9",
+                    "langcode": "en",
+                    "title": "Chairman Message",
+                    "description": "",
+                    "link": "internal:/about#chairman",
+                    "options": [],
+                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
+                    "weight": -48,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "كلمة رئيس مجلس الإدارة",
+                            "description": ""
+                        }
+                    }
+                },
+                {
+                    "uuid": "d879f2eb-2d98-4efe-b8b2-b301c1242e70",
+                    "langcode": "en",
+                    "title": "Summer Courses",
+                    "description": "",
+                    "link": "internal:/programs?type=10",
+                    "options": [],
+                    "parent": "menu_link_content:22f47a4e-3a30-4e3a-8745-ec9ff9a46beb",
+                    "weight": -48,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "دورات صيفية",
+                            "description": ""
+                        }
+                    }
+                },
+                {
+                    "uuid": "7752b315-412f-4b81-9ae1-01d95880c5aa",
+                    "langcode": "en",
+                    "title": "Board Of Directors",
+                    "description": "",
+                    "link": "internal:/about#directors",
+                    "options": [],
+                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
+                    "weight": -47,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "مجلس الإدارة",
+                            "description": ""
+                        }
+                    }
+                },
+                {
+                    "uuid": "34e06887-1f1a-4ed7-8a15-51437b7e4a07",
+                    "langcode": "en",
+                    "title": "Qualification Programs",
+                    "description": "",
+                    "link": "internal:/programs?type=17",
+                    "options": [],
+                    "parent": "menu_link_content:22f47a4e-3a30-4e3a-8745-ec9ff9a46beb",
+                    "weight": -47,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "برامج التأهيل",
+                            "description": ""
+                        }
+                    }
+                },
+                {
+                    "uuid": "69a4ed6b-5c89-4a5d-a824-b0e0931cbc20",
+                    "langcode": "en",
+                    "title": "Our Management",
+                    "description": "",
+                    "link": "internal:/about#management",
+                    "options": [],
+                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
+                    "weight": -46,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": []
+                },
+                {
+                    "uuid": "e0b54f87-2b4b-415b-a88e-ac39b51f51a0",
+                    "langcode": "en",
+                    "title": "Sponsors",
+                    "description": "",
+                    "link": "internal:/about#sponsors",
+                    "options": [],
+                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
+                    "weight": -45,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "الرعاة",
+                            "description": ""
+                        }
+                    }
+                },
                 {
                     "uuid": "ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
                     "langcode": "en",
@@ -46,24 +221,6 @@
                     }
                 },
                 {
-                    "uuid": "997b16b1-fd8b-4098-b63f-dde7d645657c",
-                    "langcode": "en",
-                    "title": "About Ewa",
-                    "description": "",
-                    "link": "internal:/about#about",
-                    "options": [],
-                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
-                    "weight": 0,
-                    "expanded": false,
-                    "enabled": true,
-                    "translations": {
-                        "ar": {
-                            "title": "عن الأكاديمية",
-                            "description": ""
-                        }
-                    }
-                },
-                {
                     "uuid": "ee40017c-f696-4de6-9122-c0c14be07ad3",
                     "langcode": "en",
                     "title": "Why EWA",
@@ -82,24 +239,6 @@
                     }
                 },
                 {
-                    "uuid": "404d5a14-7f9b-472a-96b1-3a255ec45752",
-                    "langcode": "en",
-                    "title": "Our Values",
-                    "description": "",
-                    "link": "internal:/about#values",
-                    "options": [],
-                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
-                    "weight": 1,
-                    "expanded": false,
-                    "enabled": true,
-                    "translations": {
-                        "ar": {
-                            "title": "قيمنا",
-                            "description": ""
-                        }
-                    }
-                },
-                {
                     "uuid": "393b10b0-d73c-4816-8465-ca622e1f4743",
                     "langcode": "en",
                     "title": "Accreditation",
@@ -113,24 +252,6 @@
                     "translations": {
                         "ar": {
                             "title": "الاعتماد",
-                            "description": ""
-                        }
-                    }
-                },
-                {
-                    "uuid": "7752b315-412f-4b81-9ae1-01d95880c5aa",
-                    "langcode": "en",
-                    "title": "Board Of Directors",
-                    "description": "",
-                    "link": "internal:/about#directors",
-                    "options": [],
-                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
-                    "weight": 2,
-                    "expanded": false,
-                    "enabled": true,
-                    "translations": {
-                        "ar": {
-                            "title": "مجلس الإدارة",
                             "description": ""
                         }
                     }
@@ -190,24 +311,6 @@
                     }
                 },
                 {
-                    "uuid": "db21c948-f08f-4d0e-9c0b-502a3bf34ba9",
-                    "langcode": "en",
-                    "title": "Chairman Message",
-                    "description": "",
-                    "link": "internal:/about#chairman",
-                    "options": [],
-                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
-                    "weight": 3,
-                    "expanded": false,
-                    "enabled": true,
-                    "translations": {
-                        "ar": {
-                            "title": "كلمة رئيس مجلس الإدارة",
-                            "description": ""
-                        }
-                    }
-                },
-                {
                     "uuid": "d5f2896a-ca8f-4903-bede-683573acb79c",
                     "langcode": "en",
                     "title": "News & Events",
@@ -244,24 +347,6 @@
                     }
                 },
                 {
-                    "uuid": "f19f2f29-2632-4157-9729-7755228cde65",
-                    "langcode": "en",
-                    "title": "Academic Calendar",
-                    "description": "",
-                    "link": "internal:/about#timeline",
-                    "options": [],
-                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
-                    "weight": 4,
-                    "expanded": false,
-                    "enabled": true,
-                    "translations": {
-                        "ar": {
-                            "title": "التقويم الأكاديمي",
-                            "description": ""
-                        }
-                    }
-                },
-                {
                     "uuid": "0384093a-7b5d-4f07-8f91-929a310d0bc6",
                     "langcode": "en",
                     "title": "Join Us",
@@ -275,24 +360,6 @@
                     "translations": {
                         "ar": {
                             "title": "انضم إلينا",
-                            "description": ""
-                        }
-                    }
-                },
-                {
-                    "uuid": "e0b54f87-2b4b-415b-a88e-ac39b51f51a0",
-                    "langcode": "en",
-                    "title": "Sponsors",
-                    "description": "",
-                    "link": "internal:/about#sponsors",
-                    "options": [],
-                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
-                    "weight": 5,
-                    "expanded": false,
-                    "enabled": true,
-                    "translations": {
-                        "ar": {
-                            "title": "الرعاة",
                             "description": ""
                         }
                     }
