@@ -1,0 +1,21 @@
+
+# Programs (content type "programs") for the Next.js Programs pages:
+#   GET /api/programs/{langcode}           all programs + the filter terms (with counts)
+#   GET /api/program/{slug}/{langcode}     one program (content, modules, gallery)
+ewa_content_api.programs:
+  path: '/api/programs/{langcode}'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Controller\ProgramsApiController::list'
+  requirements:
+    _access: 'TRUE'
+    langcode: '[a-z]{2}(-[a-z]+)?'
+  methods: [GET]
+ewa_content_api.program:
+  path: '/api/program/{slug}/{langcode}'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Controller\ProgramsApiController::program'
+  requirements:
+    _access: 'TRUE'
+    slug: '[a-z0-9-]+'
+    langcode: '[a-z]{2}(-[a-z]+)?'
+  methods: [GET]
