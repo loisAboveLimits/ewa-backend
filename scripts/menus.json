@@ -1,5 +1,5 @@
 {
-    "exported": "2026-11-29T05:52:38+03:00",
+    "exported": "2026-11-29T08:21:46+03:00",
     "site": "PORTAL",
     "menus": [
         {
@@ -17,7 +17,7 @@
                     "link": "internal:/about",
                     "options": [],
                     "parent": "",
-                    "weight": -50,
+                    "weight": 0,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -35,7 +35,7 @@
                     "link": "internal:/why#about",
                     "options": [],
                     "parent": "menu_link_content:ee40017c-f696-4de6-9122-c0c14be07ad3",
-                    "weight": -50,
+                    "weight": 0,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -53,7 +53,7 @@
                     "link": "internal:/about#about",
                     "options": [],
                     "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
-                    "weight": -50,
+                    "weight": 0,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -71,7 +71,7 @@
                     "link": "internal:/why",
                     "options": [],
                     "parent": "",
-                    "weight": -49,
+                    "weight": 1,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -89,7 +89,7 @@
                     "link": "internal:/about#values",
                     "options": [],
                     "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
-                    "weight": -49,
+                    "weight": 1,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -107,7 +107,7 @@
                     "link": "internal:/why#accreditation",
                     "options": [],
                     "parent": "menu_link_content:ee40017c-f696-4de6-9122-c0c14be07ad3",
-                    "weight": -49,
+                    "weight": 1,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -125,7 +125,7 @@
                     "link": "internal:/about#directors",
                     "options": [],
                     "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
-                    "weight": -48,
+                    "weight": 2,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -143,7 +143,7 @@
                     "link": "internal:/why#glance",
                     "options": [],
                     "parent": "menu_link_content:ee40017c-f696-4de6-9122-c0c14be07ad3",
-                    "weight": -48,
+                    "weight": 2,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -161,7 +161,7 @@
                     "link": "internal:/programs",
                     "options": [],
                     "parent": "",
-                    "weight": -48,
+                    "weight": 2,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -179,7 +179,7 @@
                     "link": "internal:/why#campus",
                     "options": [],
                     "parent": "menu_link_content:ee40017c-f696-4de6-9122-c0c14be07ad3",
-                    "weight": -47,
+                    "weight": 3,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -197,7 +197,7 @@
                     "link": "internal:/about#chairman",
                     "options": [],
                     "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
-                    "weight": -47,
+                    "weight": 3,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -215,7 +215,7 @@
                     "link": "internal:/media-center",
                     "options": [],
                     "parent": "",
-                    "weight": -47,
+                    "weight": 3,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -233,7 +233,7 @@
                     "link": "internal:/portals",
                     "options": [],
                     "parent": "",
-                    "weight": -46,
+                    "weight": 4,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -251,30 +251,12 @@
                     "link": "internal:/about#timeline",
                     "options": [],
                     "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
-                    "weight": -46,
+                    "weight": 4,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
                         "ar": {
                             "title": "التقويم الأكاديمي",
-                            "description": ""
-                        }
-                    }
-                },
-                {
-                    "uuid": "e0b54f87-2b4b-415b-a88e-ac39b51f51a0",
-                    "langcode": "en",
-                    "title": "Sponsors",
-                    "description": "",
-                    "link": "internal:/about#sponsors",
-                    "options": [],
-                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
-                    "weight": -45,
-                    "expanded": false,
-                    "enabled": true,
-                    "translations": {
-                        "ar": {
-                            "title": "الرعاة",
                             "description": ""
                         }
                     }
@@ -287,12 +269,30 @@
                     "link": "internal:/join",
                     "options": [],
                     "parent": "",
-                    "weight": -44,
+                    "weight": 5,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
                         "ar": {
                             "title": "انضم إلينا",
+                            "description": ""
+                        }
+                    }
+                },
+                {
+                    "uuid": "e0b54f87-2b4b-415b-a88e-ac39b51f51a0",
+                    "langcode": "en",
+                    "title": "Sponsors",
+                    "description": "",
+                    "link": "internal:/about#sponsors",
+                    "options": [],
+                    "parent": "menu_link_content:ca001d7d-7dd2-42d7-885c-8ee790b3afd6",
+                    "weight": 5,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "الرعاة",
                             "description": ""
                         }
                     }
@@ -305,7 +305,7 @@
                     "link": "internal:/contact",
                     "options": [],
                     "parent": "",
-                    "weight": -43,
+                    "weight": 6,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -325,6 +325,24 @@
             },
             "links": [
                 {
+                    "uuid": "9b59484a-20dd-4c0b-9680-2c46e6956919",
+                    "langcode": "en",
+                    "title": "About EWA",
+                    "description": "",
+                    "link": "route:<nolink>",
+                    "options": [],
+                    "parent": "",
+                    "weight": 0,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "عن الأكاديمية",
+                            "description": ""
+                        }
+                    }
+                },
+                {
                     "uuid": "8a59739f-5cd2-467c-a000-81c6474e760a",
                     "langcode": "en",
                     "title": "About Us",
@@ -332,7 +350,7 @@
                     "link": "internal:/about",
                     "options": [],
                     "parent": "menu_link_content:9b59484a-20dd-4c0b-9680-2c46e6956919",
-                    "weight": -50,
+                    "weight": 0,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -350,7 +368,7 @@
                     "link": "internal:/awards",
                     "options": [],
                     "parent": "menu_link_content:6ed26ecc-00db-499b-aa25-961dadcabcb8",
-                    "weight": -50,
+                    "weight": 0,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -368,7 +386,7 @@
                     "link": "internal:/",
                     "options": [],
                     "parent": "menu_link_content:0e0634db-1b19-453b-9730-39daf04f3375",
-                    "weight": -50,
+                    "weight": 0,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -386,7 +404,7 @@
                     "link": "internal:/rules-regulations",
                     "options": [],
                     "parent": "menu_link_content:f139676d-46cc-4b2d-854a-bcfa10b40cad",
-                    "weight": -50,
+                    "weight": 0,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -404,12 +422,30 @@
                     "link": "internal:/about",
                     "options": [],
                     "parent": "menu_link_content:9b59484a-20dd-4c0b-9680-2c46e6956919",
-                    "weight": -49,
+                    "weight": 1,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
                         "ar": {
                             "title": "الرؤية والرسالة والقيم",
+                            "description": ""
+                        }
+                    }
+                },
+                {
+                    "uuid": "6ed26ecc-00db-499b-aa25-961dadcabcb8",
+                    "langcode": "en",
+                    "title": "Why EWA",
+                    "description": "",
+                    "link": "route:<nolink>",
+                    "options": [],
+                    "parent": "",
+                    "weight": 1,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "لماذا الأكاديمية",
                             "description": ""
                         }
                     }
@@ -422,7 +458,7 @@
                     "link": "internal:/why/campus-facilities",
                     "options": [],
                     "parent": "menu_link_content:6ed26ecc-00db-499b-aa25-961dadcabcb8",
-                    "weight": -49,
+                    "weight": 1,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -440,7 +476,7 @@
                     "link": "internal:/",
                     "options": [],
                     "parent": "menu_link_content:0e0634db-1b19-453b-9730-39daf04f3375",
-                    "weight": -49,
+                    "weight": 1,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -458,7 +494,7 @@
                     "link": "internal:/privacy-policy",
                     "options": [],
                     "parent": "menu_link_content:f139676d-46cc-4b2d-854a-bcfa10b40cad",
-                    "weight": -49,
+                    "weight": 1,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -476,12 +512,12 @@
                     "link": "internal:/",
                     "options": [],
                     "parent": "menu_link_content:9b59484a-20dd-4c0b-9680-2c46e6956919",
-                    "weight": -48,
+                    "weight": 2,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
                         "ar": {
-                            "title": "كلمة رئيس مجلس الإدارة",
+                            "title": "مجلس الإدارة",
                             "description": ""
                         }
                     }
@@ -494,12 +530,30 @@
                     "link": "internal:/media-center/success-stories",
                     "options": [],
                     "parent": "menu_link_content:6ed26ecc-00db-499b-aa25-961dadcabcb8",
-                    "weight": -48,
+                    "weight": 2,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
                         "ar": {
                             "title": "قصص النجاح",
+                            "description": ""
+                        }
+                    }
+                },
+                {
+                    "uuid": "0e0634db-1b19-453b-9730-39daf04f3375",
+                    "langcode": "en",
+                    "title": "Programs",
+                    "description": "",
+                    "link": "route:<nolink>",
+                    "options": [],
+                    "parent": "",
+                    "weight": 2,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "البرامج",
                             "description": ""
                         }
                     }
@@ -512,7 +566,7 @@
                     "link": "internal:/",
                     "options": [],
                     "parent": "menu_link_content:0e0634db-1b19-453b-9730-39daf04f3375",
-                    "weight": -48,
+                    "weight": 2,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -530,30 +584,12 @@
                     "link": "internal:/terms-conditions",
                     "options": [],
                     "parent": "menu_link_content:f139676d-46cc-4b2d-854a-bcfa10b40cad",
-                    "weight": -48,
+                    "weight": 2,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
                         "ar": {
                             "title": "الشروط والأحكام",
-                            "description": ""
-                        }
-                    }
-                },
-                {
-                    "uuid": "9b59484a-20dd-4c0b-9680-2c46e6956919",
-                    "langcode": "en",
-                    "title": "About EWA",
-                    "description": "",
-                    "link": "route:<nolink>",
-                    "options": [],
-                    "parent": "",
-                    "weight": -47,
-                    "expanded": false,
-                    "enabled": true,
-                    "translations": {
-                        "ar": {
-                            "title": "عن الأكاديمية",
                             "description": ""
                         }
                     }
@@ -566,12 +602,12 @@
                     "link": "internal:/",
                     "options": [],
                     "parent": "menu_link_content:9b59484a-20dd-4c0b-9680-2c46e6956919",
-                    "weight": -47,
+                    "weight": 3,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
                         "ar": {
-                            "title": "مجلس الإدارة",
+                            "title": "كلمة رئيس مجلس الإدارة",
                             "description": ""
                         }
                     }
@@ -584,7 +620,7 @@
                     "link": "internal:/media-center/news-articles",
                     "options": [],
                     "parent": "menu_link_content:6ed26ecc-00db-499b-aa25-961dadcabcb8",
-                    "weight": -47,
+                    "weight": 3,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -602,12 +638,30 @@
                     "link": "internal:/",
                     "options": [],
                     "parent": "menu_link_content:0e0634db-1b19-453b-9730-39daf04f3375",
-                    "weight": -47,
+                    "weight": 3,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
                         "ar": {
                             "title": "البرامج التأهيلية",
+                            "description": ""
+                        }
+                    }
+                },
+                {
+                    "uuid": "f139676d-46cc-4b2d-854a-bcfa10b40cad",
+                    "langcode": "en",
+                    "title": "Support and Help",
+                    "description": "",
+                    "link": "route:<nolink>",
+                    "options": [],
+                    "parent": "",
+                    "weight": 3,
+                    "expanded": false,
+                    "enabled": true,
+                    "translations": {
+                        "ar": {
+                            "title": "الدعم والمساعدة",
                             "description": ""
                         }
                     }
@@ -620,7 +674,7 @@
                     "link": "internal:/accessibility",
                     "options": [],
                     "parent": "menu_link_content:f139676d-46cc-4b2d-854a-bcfa10b40cad",
-                    "weight": -47,
+                    "weight": 3,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -638,30 +692,12 @@
                     "link": "internal:/",
                     "options": [],
                     "parent": "menu_link_content:9b59484a-20dd-4c0b-9680-2c46e6956919",
-                    "weight": -46,
+                    "weight": 4,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
                         "ar": {
                             "title": "الشركاء الاستراتيجيون",
-                            "description": ""
-                        }
-                    }
-                },
-                {
-                    "uuid": "6ed26ecc-00db-499b-aa25-961dadcabcb8",
-                    "langcode": "en",
-                    "title": "Why EWA",
-                    "description": "",
-                    "link": "route:<nolink>",
-                    "options": [],
-                    "parent": "",
-                    "weight": -46,
-                    "expanded": false,
-                    "enabled": true,
-                    "translations": {
-                        "ar": {
-                            "title": "لماذا الأكاديمية",
                             "description": ""
                         }
                     }
@@ -674,7 +710,7 @@
                     "link": "internal:/media-center/events",
                     "options": [],
                     "parent": "menu_link_content:6ed26ecc-00db-499b-aa25-961dadcabcb8",
-                    "weight": -46,
+                    "weight": 4,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -692,7 +728,7 @@
                     "link": "internal:/contact",
                     "options": [],
                     "parent": "menu_link_content:f139676d-46cc-4b2d-854a-bcfa10b40cad",
-                    "weight": -46,
+                    "weight": 4,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
@@ -710,48 +746,12 @@
                     "link": "internal:/",
                     "options": [],
                     "parent": "menu_link_content:6ed26ecc-00db-499b-aa25-961dadcabcb8",
-                    "weight": -45,
+                    "weight": 5,
                     "expanded": false,
                     "enabled": true,
                     "translations": {
                         "ar": {
                             "title": "الأسئلة الشائعة",
-                            "description": ""
-                        }
-                    }
-                },
-                {
-                    "uuid": "0e0634db-1b19-453b-9730-39daf04f3375",
-                    "langcode": "en",
-                    "title": "Programs",
-                    "description": "",
-                    "link": "route:<nolink>",
-                    "options": [],
-                    "parent": "",
-                    "weight": -45,
-                    "expanded": false,
-                    "enabled": true,
-                    "translations": {
-                        "ar": {
-                            "title": "البرامج",
-                            "description": ""
-                        }
-                    }
-                },
-                {
-                    "uuid": "f139676d-46cc-4b2d-854a-bcfa10b40cad",
-                    "langcode": "en",
-                    "title": "Support and Help",
-                    "description": "",
-                    "link": "route:<nolink>",
-                    "options": [],
-                    "parent": "",
-                    "weight": -44,
-                    "expanded": false,
-                    "enabled": true,
-                    "translations": {
-                        "ar": {
-                            "title": "الدعم والمساعدة",
                             "description": ""
                         }
                     }

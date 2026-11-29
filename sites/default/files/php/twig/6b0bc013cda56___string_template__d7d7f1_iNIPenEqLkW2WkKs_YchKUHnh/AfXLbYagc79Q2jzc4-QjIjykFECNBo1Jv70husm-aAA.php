@@ -16,8 +16,8 @@ use Twig\Source;
 use Twig\Template;
 use Twig\TemplateWrapper;
 
-/* modules/contrib/image_url_formatter/templates/image-url-formatter.html.twig */
-class __TwigTemplate_8faae55b3de34b27205b625865af7c76 extends Template
+/* __string_template__d7d7f1a462505651fc222178924da388 */
+class __TwigTemplate_b3e732cddd18c77638eebca30cabc837 extends Template
 {
     private Source $source;
     /**
@@ -41,16 +41,10 @@ class __TwigTemplate_8faae55b3de34b27205b625865af7c76 extends Template
     protected function doDisplay(array $context, array $blocks = []): iterable
     {
         $macros = $this->macros;
-        // line 16
-        if ((($tmp = ($context["url"] ?? null)) && $tmp instanceof Markup ? (string) $tmp : $tmp)) {
-            // line 17
-            yield (string) $this->extensions['Drupal\Core\Template\TwigExtension']->escapeFilter($this->env, ($context["url"] ?? null), "html", null, true);
-        } else {
-            // line 19
-            yield (string) $this->extensions['Drupal\Core\Template\TwigExtension']->escapeFilter($this->env, ($context["image"] ?? null), "html", null, true);
-        }
+        // line 1
+        yield (string) $this->extensions['Drupal\Core\Template\TwigExtension']->renderVar($this->extensions['Drupal\Core\Template\TwigExtension']->safeJoin($this->env, ($context["items"] ?? null), ($context["separator"] ?? null)));
         $this->env->getExtension('\Drupal\Core\Template\TwigExtension')
-            ->checkDeprecations($context, ["url", "image"]);        return; yield;
+            ->checkDeprecations($context, ["items", "separator"]);        return; yield;
     }
 
     /**
@@ -58,7 +52,7 @@ class __TwigTemplate_8faae55b3de34b27205b625865af7c76 extends Template
      */
     public function getTemplateName(): string
     {
-        return "modules/contrib/image_url_formatter/templates/image-url-formatter.html.twig";
+        return "__string_template__d7d7f1a462505651fc222178924da388";
     }
 
     /**
@@ -82,12 +76,12 @@ class __TwigTemplate_8faae55b3de34b27205b625865af7c76 extends Template
      */
     public function getDebugInfo(): array
     {
-        return array (  50 => 19,  47 => 17,  45 => 16,);
+        return array (  45 => 1,);
     }
 
     public function getSourceContext(): Source
     {
-        return Source::createWithLazyPath("", "modules/contrib/image_url_formatter/templates/image-url-formatter.html.twig", $this->getSourcePath(...));
+        return new Source("", "__string_template__d7d7f1a462505651fc222178924da388", "");
     }
     
     public function ensureSecurityChecked(): void
@@ -99,15 +93,15 @@ class __TwigTemplate_8faae55b3de34b27205b625865af7c76 extends Template
     
     public function checkSecurity()
     {
-        static $tags = ["if" => 16];
-        static $filters = ["escape" => 17];
+        static $tags = [];
+        static $filters = ["safe_join" => 1];
         static $functions = [];
         static $tests = [];
 
         try {
             $this->sandbox->checkSecurity(
-                [0 => "if"],
-                [0 => "escape"],
+                [],
+                [0 => "safe_join"],
                 [],
                 [],
                 $this->source
