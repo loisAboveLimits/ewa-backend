@@ -16,8 +16,8 @@ use Twig\Source;
 use Twig\Template;
 use Twig\TemplateWrapper;
 
-/* __string_template__15e4c2886fb2554f14cf09e05167a91f */
-class __TwigTemplate_14e28a47f4ee04cf0855c735753d8ca3 extends Template
+/* core/modules/system/templates/block--system-messages-block.html.twig */
+class __TwigTemplate_7b58de93712f42b8cb1b5a2b0d4bdbb5 extends Template
 {
     private Source $source;
     /**
@@ -41,10 +41,12 @@ class __TwigTemplate_14e28a47f4ee04cf0855c735753d8ca3 extends Template
     protected function doDisplay(array $context, array $blocks = []): iterable
     {
         $macros = $this->macros;
-        // line 1
-        yield (string) Twig\Extension\CoreExtension::nl2br($this->extensions['Drupal\Core\Template\TwigExtension']->escapeFilter($this->env, ($context["value"] ?? null), "html", null, true));
+        // line 15
+        yield (string) $this->extensions['Drupal\Core\Template\TwigExtension']->escapeFilter($this->env, ($context["content"] ?? null), "html", null, true);
+        yield "
+";
         $this->env->getExtension('\Drupal\Core\Template\TwigExtension')
-            ->checkDeprecations($context, ["value"]);        return; yield;
+            ->checkDeprecations($context, ["content"]);        return; yield;
     }
 
     /**
@@ -52,7 +54,7 @@ class __TwigTemplate_14e28a47f4ee04cf0855c735753d8ca3 extends Template
      */
     public function getTemplateName(): string
     {
-        return "__string_template__15e4c2886fb2554f14cf09e05167a91f";
+        return "core/modules/system/templates/block--system-messages-block.html.twig";
     }
 
     /**
@@ -76,12 +78,12 @@ class __TwigTemplate_14e28a47f4ee04cf0855c735753d8ca3 extends Template
      */
     public function getDebugInfo(): array
     {
-        return array (  45 => 1,);
+        return array (  45 => 15,);
     }
 
     public function getSourceContext(): Source
     {
-        return new Source("", "__string_template__15e4c2886fb2554f14cf09e05167a91f", "");
+        return Source::createWithLazyPath("", "core/modules/system/templates/block--system-messages-block.html.twig", $this->getSourcePath(...));
     }
     
     public function ensureSecurityChecked(): void
@@ -94,14 +96,14 @@ class __TwigTemplate_14e28a47f4ee04cf0855c735753d8ca3 extends Template
     public function checkSecurity()
     {
         static $tags = [];
-        static $filters = ["nl2br" => 1, "escape" => 1];
+        static $filters = ["escape" => 15];
         static $functions = [];
         static $tests = [];
 
         try {
             $this->sandbox->checkSecurity(
                 [],
-                [0 => "nl2br", 1 => "escape"],
+                [0 => "escape"],
                 [],
                 [],
                 $this->source

@@ -254,6 +254,54 @@ ewa_content_api.applications_confirm:
     no_cache: TRUE
   methods: [POST]
 
+# Admin Dashboard on the Next.js site (/portals/admin): administrators only (send the session cookie)
+#   GET  /api/admin/trainees?q=&status=&page=&lang=     trainees + their applications
+#   GET  /api/admin/trainees/{uid}?lang=                one trainee with all details
+#   POST /api/admin/trainees/{uid}/status  { status }    account Status
+#   POST /api/admin/applications/{id}  { status?, confirm_by? }   application Status / seat deadline
+ewa_content_api.admin_trainees:
+  path: '/api/admin/trainees'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Controller\AdminApiController::trainees'
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE
+  methods: [GET]
+
+ewa_content_api.admin_trainee:
+  path: '/api/admin/trainees/{uid}'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Controller\AdminApiController::detail'
+  requirements:
+    _access: 'TRUE'
+    uid: '\d+'
+  options:
+    no_cache: TRUE
+  methods: [GET]
+
+ewa_content_api.admin_trainee_status:
+  path: '/api/admin/trainees/{uid}/status'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Controller\AdminApiController::setStatus'
+  requirements:
+    _access: 'TRUE'
+    uid: '\d+'
+  options:
+    no_cache: TRUE
+  methods: [POST]
+
+ewa_content_api.admin_application:
+  path: '/api/admin/applications/{id}'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Controller\AdminApiController::updateApplication'
+  requirements:
+    _access: 'TRUE'
+    id: '\d+'
+  options:
+    no_cache: TRUE
+  methods: [POST]
+
 # The signed-in trainee applies for more programs (Next.js Apply for a course; send the session cookie):
 #   POST /api/auth/programs  { courses: ["facilities-management", …], lang }
 ewa_content_api.auth_programs:

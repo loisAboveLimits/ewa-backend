@@ -90,7 +90,7 @@ function ewa_trainee_fields_definitions(): array {
       'under_review' => ['Under Review', 'قيد المراجعة'],
       'accepted' => ['Approved / Accepted', 'مقبول'],
       'rejected' => ['Not Accepted / Rejected', 'غير مقبول / مرفوض'],
-    ], 'default' => 'under_review', 'description' => 'Trainees can open their dashboard pages only when this is "Approved / Accepted".', 'group' => 'programs'],
+    ], 'default' => 'under_review', 'description' => 'Trainees can use their dashboard only when this is "Approved / Accepted". The status of each program is set on its Application (Content → Application).', 'group' => 'programs'],
 
     // ---- Programs applied to from the "Create your Account" page (content type "programs")
     'field_applied_programs' => ['type' => 'entity_reference', 'label' => 'Applied programs', 'ar' => 'البرامج المتقدَّم إليها', 'cardinality' => -1, 'storage' => ['target_type' => 'node'], 'field' => [
@@ -155,10 +155,6 @@ function ewa_trainee_fields_install(): void {
   $view = EntityViewDisplay::load('user.user.default') ?? EntityViewDisplay::create(['targetEntityType' => 'user', 'bundle' => 'user', 'mode' => 'default', 'status' => TRUE]);
   $weight = 20;
   foreach ($definitions as $name => $def) {
-    // the old account-level Status: replaced by the Status of each application (update 10003)
-    if ($name === 'field_application_status') {
-      continue;
-    }
     [$widget, $formatter] = ewa_trainee_fields_display($def['type']);
     if (!$form->getComponent($name)) {
       $form->setComponent($name, ['type' => $widget, 'weight' => $weight]);
@@ -174,6 +170,7 @@ function ewa_trainee_fields_install(): void {
 
   ewa_trainee_fields_translate($definitions);
   ewa_trainee_fields_install_applications();
+  ewa_trainee_fields_people_status_column();
 
   \Drupal::messenger()->addStatus(t('EWA Trainee Fields: @count user fields created.', ['@count' => count($created)]));
 }
@@ -266,13 +263,23 @@ function ewa_trainee_fields_install_applications(): void {
 }
 
 /**
- * Applications with their own Status: adds the "Application" content type, turns each
- * trainee's applied programs into applications (keeping the account Status they had), and
- * takes the old account-level Status off the user edit form (the data is kept).
+ * Applications with their own Status: adds the "Application" content type and turns each
+ * trainee's applied programs into applications (with the account Status they had).
  */
 function ewa_trainee_fields_update_10003(): string {
   ewa_trainee_fields_install_applications();
+  $created = ewa_trainee_fields_migrate_applied_programs();
+  return "Added the Application content type; $created application(s) created from the trainees' applied programs.";
+}
 
+/**
+ * An Application for every program in a trainee's "Applied programs" that has none yet
+ * (with the account Status the trainee had). Returns how many were created.
+ */
+function ewa_trainee_fields_migrate_applied_programs(): int {
+  if (!\Drupal\node\Entity\NodeType::load('application')) {
+    return 0;
+  }
   $created = 0;
   $nodes = \Drupal::entityTypeManager()->getStorage('node');
   $users = \Drupal::entityTypeManager()->getStorage('user');
@@ -306,14 +313,121 @@ function ewa_trainee_fields_update_10003(): string {
     }
   }
 
-  // the Status is now set on each application
-  foreach ([EntityFormDisplay::load('user.user.default'), EntityViewDisplay::load('user.user.default')] as $display) {
-    if ($display && $display->getComponent('field_application_status')) {
-      $display->removeComponent('field_application_status')->save();
+  return $created;
+}
+
+/**
+ * The account Status (Under Review / Approved / Rejected) on the user edit form and as a column
+ * on People (/admin/people). It decides whether the trainee can use the dashboard; each
+ * application keeps its own Status for its program.
+ */
+function ewa_trainee_fields_update_10004(): string {
+  ewa_trainee_fields_status_admin_ui();
+  return 'The account Status is back on the user edit form and shown as a column on People.';
+}
+
+/** The account Status on the user edit form + page, and the column on People. */
+function ewa_trainee_fields_status_admin_ui(): void {
+  if (!FieldStorageConfig::loadByName('user', 'field_application_status')) {
+    return;
+  }
+  $form = EntityFormDisplay::load('user.user.default');
+  if ($form && !$form->getComponent('field_application_status')) {
+    $form->setComponent('field_application_status', ['type' => 'options_select', 'weight' => 5])->save();
+  }
+  $view = EntityViewDisplay::load('user.user.default');
+  if ($view && !$view->getComponent('field_application_status')) {
+    $view->setComponent('field_application_status', ['type' => 'list_default', 'label' => 'inline', 'weight' => 5])->save();
+  }
+  $description = 'Trainees can use their dashboard only when this is "Approved / Accepted". The status of each program is set on its Application (Content → Application).';
+  $field = FieldConfig::loadByName('user', 'user', 'field_application_status');
+  if ($field && $field->getDescription() !== $description) {
+    $field->setDescription($description)->save();
+  }
+  ewa_trainee_fields_people_status_column();
+}
+
+/**
+ * Everything the update hooks set up, safe to run any number of times. Runs on "Clear all
+ * caches" (src/Hook/SetupHooks.php), so sites updated by FTP without update.php or drush get it
+ * too; the update hooks are then marked as done.
+ */
+function ewa_trainee_fields_setup(): void {
+  $fields = \Drupal::service('entity_field.manager')->getFieldStorageDefinitions('user');
+  if (!isset($fields['field_applied_programs']) || !isset($fields['field_application_status'])) {
+    // fields from updates 10001 / 10002 (only creates what is missing)
+    ewa_trainee_fields_install();
+  }
+  ewa_trainee_fields_install_applications();
+  ewa_trainee_fields_migrate_applied_programs();
+  ewa_trainee_fields_status_admin_ui();
+
+  $registry = \Drupal::service('update.update_hook_registry');
+  if ((int) $registry->getInstalledVersion('ewa_trainee_fields') < 10004) {
+    $registry->setInstalledVersion('ewa_trainee_fields', 10004);
+  }
+}
+
+/** Adds a "Status" column after "Status" (active/blocked) on People (views.view.user_admin_people). */
+function ewa_trainee_fields_people_status_column(): void {
+  $config = \Drupal::configFactory()->getEditable('views.view.user_admin_people');
+  $fields = $config->get('display.default.display_options.fields');
+  if (!is_array($fields) || isset($fields['field_application_status']) || !FieldStorageConfig::loadByName('user', 'field_application_status')) {
+    return;
+  }
+  $column = [
+    'id' => 'field_application_status',
+    'table' => 'user__field_application_status',
+    'field' => 'field_application_status',
+    'relationship' => 'none',
+    'group_type' => 'group',
+    'admin_label' => '',
+    'plugin_id' => 'field',
+    'label' => 'Application status',
+    'exclude' => FALSE,
+    'element_label_colon' => FALSE,
+    'empty' => 'Under Review',
+    'hide_empty' => FALSE,
+    'empty_zero' => FALSE,
+    'click_sort_column' => 'value',
+    'type' => 'list_default',
+    'settings' => [],
+    'group_column' => 'value',
+    'group_columns' => [],
+    'group_rows' => TRUE,
+    'delta_limit' => 0,
+    'delta_offset' => 0,
+    'delta_reversed' => FALSE,
+    'delta_first_last' => FALSE,
+    'multi_type' => 'separator',
+    'separator' => ', ',
+    'field_api_classes' => FALSE,
+    'entity_type' => 'user',
+    'entity_field' => 'field_application_status',
+  ];
+  $out = [];
+  foreach ($fields as $key => $value) {
+    $out[$key] = $value;
+    if ($key === 'status') {
+      $out['field_application_status'] = $column;
     }
   }
-
-  return "Added the Application content type; $created application(s) created from the trainees' applied programs.";
+  if (!isset($out['field_application_status'])) {
+    $out['field_application_status'] = $column;
+  }
+  $config->set('display.default.display_options.fields', $out);
+  // table style: give the new column its own settings
+  $info = $config->get('display.default.display_options.style.options.info');
+  $columns = $config->get('display.default.display_options.style.options.columns');
+  if (is_array($columns)) {
+    $columns['field_application_status'] = 'field_application_status';
+    $config->set('display.default.display_options.style.options.columns', $columns);
+  }
+  if (is_array($info)) {
+    $info['field_application_status'] = ['sortable' => TRUE, 'default_sort_order' => 'asc', 'align' => '', 'separator' => '', 'empty_column' => FALSE, 'responsive' => ''];
+    $config->set('display.default.display_options.style.options.info', $info);
+  }
+  $config->save();
 }
 
 /**

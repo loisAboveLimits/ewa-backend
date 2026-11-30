@@ -16,8 +16,8 @@ use Twig\Source;
 use Twig\Template;
 use Twig\TemplateWrapper;
 
-/* __string_template__15e4c2886fb2554f14cf09e05167a91f */
-class __TwigTemplate_14e28a47f4ee04cf0855c735753d8ca3 extends Template
+/* @navigation/logo.svg.twig */
+class __TwigTemplate_bc9abe0cd2d11583f9e21b374dd109ee extends Template
 {
     private Source $source;
     /**
@@ -42,9 +42,19 @@ class __TwigTemplate_14e28a47f4ee04cf0855c735753d8ca3 extends Template
     {
         $macros = $this->macros;
         // line 1
-        yield (string) Twig\Extension\CoreExtension::nl2br($this->extensions['Drupal\Core\Template\TwigExtension']->escapeFilter($this->env, ($context["value"] ?? null), "html", null, true));
+        yield "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewBox=\"0 0 32 32\" role=\"presentation\" aria-hidden=\"true\" focusable=\"false\">
+  <rect fill=\"";
+        // line 2
+        yield (string) $this->extensions['Drupal\Core\Template\TwigExtension']->escapeFilter($this->env, ((array_key_exists("bg_color", $context)) ? (Twig\Extension\CoreExtension::default(($context["bg_color"] ?? null), "#347efe")) : ("#347efe")), "html", null, true);
+        yield "\" width=\"32\" height=\"32\" rx=\"8\"/>
+  <path fill=\"";
+        // line 3
+        yield (string) $this->extensions['Drupal\Core\Template\TwigExtension']->escapeFilter($this->env, ((array_key_exists("fg_color", $context)) ? (Twig\Extension\CoreExtension::default(($context["fg_color"] ?? null), "#fff")) : ("#fff")), "html", null, true);
+        yield "\" d=\"M19,10.3C17.67,9,16.38,7.68,16,6.23,15.62,7.67,14.33,9,13,10.3c-2,2-4.31,4.31-4.31,7.74a7.32,7.32,0,0,0,14.64,0C23.32,14.61,21,12.32,19,10.3Zm-7.22,9.44c-.45,0-2.11-2.87,1-5.91l2,2.22a.18.18,0,0,1,0,.25h0A19.3,19.3,0,0,0,12,19.6C11.92,19.75,11.83,19.74,11.79,19.74ZM16,23.51A2.52,2.52,0,0,1,13.48,21a2.56,2.56,0,0,1,.63-1.66c.45-.56,1.89-2.12,1.89-2.12s1.41,1.59,1.89,2.11A2.5,2.5,0,0,1,18.52,21,2.52,2.52,0,0,1,16,23.51Zm4.82-4.09c-.06.12-.18.32-.35.33s-.32-.14-.55-.47c-.48-.71-4.67-5.09-5.46-5.94s-.09-1.27.18-1.55L16,10.44a35.72,35.72,0,0,1,4.25,4.8A4.5,4.5,0,0,1,20.82,19.42Z\"/>
+</svg>
+";
         $this->env->getExtension('\Drupal\Core\Template\TwigExtension')
-            ->checkDeprecations($context, ["value"]);        return; yield;
+            ->checkDeprecations($context, ["bg_color", "fg_color"]);        return; yield;
     }
 
     /**
@@ -52,7 +62,7 @@ class __TwigTemplate_14e28a47f4ee04cf0855c735753d8ca3 extends Template
      */
     public function getTemplateName(): string
     {
-        return "__string_template__15e4c2886fb2554f14cf09e05167a91f";
+        return "@navigation/logo.svg.twig";
     }
 
     /**
@@ -76,12 +86,12 @@ class __TwigTemplate_14e28a47f4ee04cf0855c735753d8ca3 extends Template
      */
     public function getDebugInfo(): array
     {
-        return array (  45 => 1,);
+        return array (  52 => 3,  48 => 2,  45 => 1,);
     }
 
     public function getSourceContext(): Source
     {
-        return new Source("", "__string_template__15e4c2886fb2554f14cf09e05167a91f", "");
+        return Source::createWithLazyPath("", "@navigation/logo.svg.twig", $this->getSourcePath(...));
     }
     
     public function ensureSecurityChecked(): void
@@ -94,14 +104,14 @@ class __TwigTemplate_14e28a47f4ee04cf0855c735753d8ca3 extends Template
     public function checkSecurity()
     {
         static $tags = [];
-        static $filters = ["nl2br" => 1, "escape" => 1];
+        static $filters = ["escape" => 2, "default" => 2];
         static $functions = [];
         static $tests = [];
 
         try {
             $this->sandbox->checkSecurity(
                 [],
-                [0 => "nl2br", 1 => "escape"],
+                [0 => "escape", 1 => "default"],
                 [],
                 [],
                 $this->source
