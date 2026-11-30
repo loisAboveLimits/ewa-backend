@@ -85,6 +85,13 @@ function ewa_trainee_fields_definitions(): array {
       'handler_settings' => ['target_bundles' => ['programs' => 'programs'], 'auto_create' => FALSE],
     ], 'group' => 'programs'],
 
+    // ---- Application status — set by administrators only (ewa_trainee_fields.module)
+    'field_application_status' => ['type' => 'list_string', 'label' => 'Status', 'ar' => 'الحالة', 'values' => [
+      'under_review' => ['Under Review', 'قيد المراجعة'],
+      'accepted' => ['Approved / Accepted', 'مقبول'],
+      'rejected' => ['Not Accepted / Rejected', 'غير مقبول / مرفوض'],
+    ], 'default' => 'under_review', 'description' => 'Trainees can open their dashboard pages only when this is "Approved / Accepted".', 'group' => 'programs'],
+
     // ---- Programs applied to from the "Create your Account" page (content type "programs")
     'field_applied_programs' => ['type' => 'entity_reference', 'label' => 'Applied programs', 'ar' => 'البرامج المتقدَّم إليها', 'cardinality' => -1, 'storage' => ['target_type' => 'node'], 'field' => [
       'handler' => 'default:node',
@@ -137,6 +144,7 @@ function ewa_trainee_fields_install(): void {
         // fields are filled by the registration form, so not required in the admin form
         'required' => FALSE,
         'settings' => $def['field'] ?? [],
+        'default_value' => isset($def['default']) ? [['value' => $def['default']]] : [],
       ])->save();
       $created[] = $name;
     }
@@ -147,6 +155,10 @@ function ewa_trainee_fields_install(): void {
   $view = EntityViewDisplay::load('user.user.default') ?? EntityViewDisplay::create(['targetEntityType' => 'user', 'bundle' => 'user', 'mode' => 'default', 'status' => TRUE]);
   $weight = 20;
   foreach ($definitions as $name => $def) {
+    // the old account-level Status: replaced by the Status of each application (update 10003)
+    if ($name === 'field_application_status') {
+      continue;
+    }
     [$widget, $formatter] = ewa_trainee_fields_display($def['type']);
     if (!$form->getComponent($name)) {
       $form->setComponent($name, ['type' => $widget, 'weight' => $weight]);
@@ -161,8 +173,147 @@ function ewa_trainee_fields_install(): void {
   $view->save();
 
   ewa_trainee_fields_translate($definitions);
+  ewa_trainee_fields_install_applications();
 
   \Drupal::messenger()->addStatus(t('EWA Trainee Fields: @count user fields created.', ['@count' => count($created)]));
+}
+
+/**
+ * The "Application" content type: one per trainee and program, each with its own Status
+ * (set by administrators), "Confirm seat by" date and "Seat confirmed" (set by the trainee).
+ * Safe to run again: what already exists is left as it is.
+ */
+function ewa_trainee_fields_install_applications(): void {
+  if (!\Drupal::moduleHandler()->moduleExists('node')) {
+    return;
+  }
+  if (!\Drupal\node\Entity\NodeType::load('application')) {
+    \Drupal\node\Entity\NodeType::create([
+      'type' => 'application',
+      'name' => 'Application',
+      'description' => 'A trainee\'s application to a program. Set its Status to Approved or Rejected; the trainee sees it on their dashboard.',
+      'new_revision' => FALSE,
+      'preview_mode' => 0,
+      'display_submitted' => FALSE,
+    ])->save();
+  }
+  // applications are private: never published or promoted
+  $base = \Drupal::service('entity_field.manager')->getBaseFieldDefinitions('node');
+  foreach (['status' => FALSE, 'promote' => FALSE] as $name => $default) {
+    $override = \Drupal\Core\Field\Entity\BaseFieldOverride::loadByName('node', 'application', $name)
+      ?? \Drupal\Core\Field\Entity\BaseFieldOverride::createFromBaseFieldDefinition($base[$name], 'application');
+    $override->setDefaultValue($default)->save();
+  }
+
+  $fields = [
+    'field_applicant' => ['type' => 'entity_reference', 'label' => 'Trainee', 'ar' => 'المتدرب', 'required' => TRUE, 'storage' => ['target_type' => 'user'], 'field' => ['handler' => 'default:user', 'handler_settings' => ['include_anonymous' => FALSE]], 'widget' => 'entity_reference_autocomplete', 'formatter' => 'entity_reference_label'],
+    'field_program' => ['type' => 'entity_reference', 'label' => 'Program', 'ar' => 'البرنامج', 'required' => TRUE, 'storage' => ['target_type' => 'node'], 'field' => ['handler' => 'default:node', 'handler_settings' => ['target_bundles' => ['programs' => 'programs'], 'auto_create' => FALSE]], 'widget' => 'options_select', 'formatter' => 'entity_reference_label'],
+    'field_application_status' => ['type' => 'list_string', 'label' => 'Status', 'ar' => 'الحالة', 'required' => TRUE, 'values' => [
+      'under_review' => ['Under Review', 'قيد المراجعة'],
+      'accepted' => ['Approved / Accepted', 'مقبول'],
+      'rejected' => ['Not Accepted / Rejected', 'غير مقبول / مرفوض'],
+    ], 'default' => 'under_review', 'description' => 'Shown to the trainee on their dashboard.', 'widget' => 'options_select', 'formatter' => 'list_default'],
+    'field_confirm_by' => ['type' => 'datetime', 'label' => 'Confirm seat by', 'ar' => 'تأكيد المقعد قبل', 'storage' => ['datetime_type' => 'date'], 'description' => 'Optional. Accepted trainees are asked to confirm their seat before this date.', 'widget' => 'datetime_default', 'formatter' => 'datetime_default'],
+    'field_seat_confirmed' => ['type' => 'boolean', 'label' => 'Seat confirmed', 'ar' => 'تم تأكيد المقعد', 'field' => ['on_label' => 'Yes', 'off_label' => 'No'], 'description' => 'Set by the trainee from the dashboard ("Confirm my seat").', 'widget' => 'boolean_checkbox', 'formatter' => 'boolean'],
+  ];
+
+  $form = EntityFormDisplay::load('node.application.default') ?? EntityFormDisplay::create(['targetEntityType' => 'node', 'bundle' => 'application', 'mode' => 'default', 'status' => TRUE]);
+  $view = EntityViewDisplay::load('node.application.default') ?? EntityViewDisplay::create(['targetEntityType' => 'node', 'bundle' => 'application', 'mode' => 'default', 'status' => TRUE]);
+  $weight = 1;
+  foreach ($fields as $name => $def) {
+    if (!FieldStorageConfig::loadByName('node', $name)) {
+      $settings = $def['storage'] ?? [];
+      if ($def['type'] === 'list_string') {
+        $settings['allowed_values'] = array_map(fn ($labels) => $labels[0], $def['values']);
+      }
+      FieldStorageConfig::create(['field_name' => $name, 'entity_type' => 'node', 'type' => $def['type'], 'cardinality' => 1, 'settings' => $settings])->save();
+    }
+    if (!FieldConfig::loadByName('node', 'application', $name)) {
+      FieldConfig::create([
+        'field_name' => $name,
+        'entity_type' => 'node',
+        'bundle' => 'application',
+        'label' => $def['label'],
+        'description' => $def['description'] ?? '',
+        'required' => $def['required'] ?? FALSE,
+        'settings' => $def['field'] ?? [],
+        'default_value' => isset($def['default']) ? [['value' => $def['default']]] : [],
+      ])->save();
+    }
+    if (!$form->getComponent($name)) {
+      $form->setComponent($name, ['type' => $def['widget'], 'weight' => $weight]);
+    }
+    if (!$view->getComponent($name)) {
+      $view->setComponent($name, ['type' => $def['formatter'], 'label' => 'inline', 'weight' => $weight, 'settings' => $def['type'] === 'datetime' ? ['format_type' => 'medium'] : []]);
+    }
+    $weight++;
+  }
+  $form->save();
+  $view->save();
+
+  // Arabic labels
+  $languages = \Drupal::languageManager();
+  if (\Drupal::moduleHandler()->moduleExists('language') && $languages->getLanguage('ar') && method_exists($languages, 'getLanguageConfigOverride')) {
+    foreach ($fields as $name => $def) {
+      $languages->getLanguageConfigOverride('ar', "field.field.node.application.$name")->set('label', $def['ar'])->save();
+    }
+    $languages->getLanguageConfigOverride('ar', 'field.storage.node.field_application_status')->set('settings.allowed_values', array_map(
+      fn ($key, $labels) => ['value' => $key, 'label' => $labels[1]],
+      array_keys($fields['field_application_status']['values']),
+      $fields['field_application_status']['values']
+    ))->save();
+  }
+}
+
+/**
+ * Applications with their own Status: adds the "Application" content type, turns each
+ * trainee's applied programs into applications (keeping the account Status they had), and
+ * takes the old account-level Status off the user edit form (the data is kept).
+ */
+function ewa_trainee_fields_update_10003(): string {
+  ewa_trainee_fields_install_applications();
+
+  $created = 0;
+  $nodes = \Drupal::entityTypeManager()->getStorage('node');
+  $users = \Drupal::entityTypeManager()->getStorage('user');
+  if (FieldStorageConfig::loadByName('user', 'field_applied_programs')) {
+    $uids = $users->getQuery()->accessCheck(FALSE)->exists('field_applied_programs')->execute();
+    foreach ($users->loadMultiple($uids) as $account) {
+      $status = $account->hasField('field_application_status') && !$account->get('field_application_status')->isEmpty()
+        ? (string) $account->get('field_application_status')->value : 'under_review';
+      foreach ($account->get('field_applied_programs')->referencedEntities() as $program) {
+        $exists = $nodes->getQuery()->accessCheck(FALSE)->condition('type', 'application')
+          ->condition('field_applicant', $account->id())->condition('field_program', $program->id())->count()->execute();
+        if ($exists) {
+          continue;
+        }
+        $names = array_filter([(string) $account->get('field_first_name')->value, (string) $account->get('field_last_name')->value]);
+        $nodes->create([
+          'type' => 'application',
+          'langcode' => 'en',
+          'title' => mb_substr(($names ? implode(' ', $names) : $account->getEmail()) . ' — ' . $program->getUntranslated()->label(), 0, 255),
+          'uid' => $account->id(),
+          'status' => 0,
+          'promote' => 0,
+          'created' => $account->getCreatedTime(),
+          'field_applicant' => $account->id(),
+          'field_program' => $program->id(),
+          'field_application_status' => in_array($status, ['under_review', 'accepted', 'rejected'], TRUE) ? $status : 'under_review',
+          'field_seat_confirmed' => FALSE,
+        ])->save();
+        $created++;
+      }
+    }
+  }
+
+  // the Status is now set on each application
+  foreach ([EntityFormDisplay::load('user.user.default'), EntityViewDisplay::load('user.user.default')] as $display) {
+    if ($display && $display->getComponent('field_application_status')) {
+      $display->removeComponent('field_application_status')->save();
+    }
+  }
+
+  return "Added the Application content type; $created application(s) created from the trainees' applied programs.";
 }
 
 /**
@@ -172,6 +323,15 @@ function ewa_trainee_fields_install(): void {
 function ewa_trainee_fields_update_10001(): string {
   ewa_trainee_fields_install();
   return 'Added the "Applied programs" user field (field_applied_programs).';
+}
+
+/**
+ * Adds the "Status" user field (Under Review / Approved / Rejected), set by administrators.
+ * Existing trainee accounts without a status are counted as "Under Review".
+ */
+function ewa_trainee_fields_update_10002(): string {
+  ewa_trainee_fields_install();
+  return 'Added the Status user field (field_application_status).';
 }
 
 /**

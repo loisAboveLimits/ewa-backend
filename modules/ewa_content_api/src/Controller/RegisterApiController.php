@@ -232,6 +232,11 @@ class RegisterApiController extends ControllerBase {
 
     $account->save();
 
+    // the program applied to → an Application (with its own Status) on the dashboard
+    if ($program && \Drupal\ewa_content_api\Applications::available()) {
+      \Drupal\ewa_content_api\Applications::apply($account, $program);
+    }
+
     $out = NULL;
     if ($program) {
       $p = $program->hasTranslation($lang) ? $program->getTranslation($lang) : $program;

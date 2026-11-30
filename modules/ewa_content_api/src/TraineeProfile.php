@@ -70,6 +70,20 @@ final class TraineeProfile {
     return TRUE;
   }
 
+  /** Application status, set by administrators only (ewa_trainee_fields). */
+  public const STATUS_FIELD = 'field_application_status';
+
+  /**
+   * "under_review" | "accepted" | "rejected". Accounts without a status count as under review.
+   */
+  public static function applicationStatus(UserInterface $account): string {
+    if (!$account->hasField(self::STATUS_FIELD) || $account->get(self::STATUS_FIELD)->isEmpty()) {
+      return 'under_review';
+    }
+    $value = (string) $account->get(self::STATUS_FIELD)->value;
+    return in_array($value, ['under_review', 'accepted', 'rejected'], TRUE) ? $value : 'under_review';
+  }
+
   /** Administrators may use the dashboard without completing the registration. */
   public static function isAdmin(UserInterface $account): bool {
     return in_array('administrator', $account->getRoles(), TRUE) || $account->hasPermission('administer users');

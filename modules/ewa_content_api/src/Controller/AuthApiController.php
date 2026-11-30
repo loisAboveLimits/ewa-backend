@@ -127,6 +127,9 @@ class AuthApiController extends ControllerBase {
       // the dashboard opens only when the registration is complete (administrators: always)
       'registration_complete' => \Drupal\ewa_content_api\TraineeProfile::isComplete($account),
       'is_admin' => \Drupal\ewa_content_api\TraineeProfile::isAdmin($account),
+      // from the Status of each application (set by administrators): "accepted" once one
+      // application was accepted; the dashboard pages open only then
+      'application_status' => \Drupal\ewa_content_api\Applications::overallStatus($account),
     ];
   }
 

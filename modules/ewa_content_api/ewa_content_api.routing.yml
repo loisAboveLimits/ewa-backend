@@ -219,6 +219,41 @@ ewa_content_api.auth_profile:
     no_cache: TRUE
   methods: [POST]
 
+# The signed-in trainee's applications (Next.js Trainee Dashboard; send the session cookie):
+#   GET  /api/applications?lang=en          list, newest first
+#   POST /api/applications  { program: "<slug>", lang }   apply to a program
+#   POST /api/applications/{id}/confirm     confirm the seat (accepted applications)
+ewa_content_api.applications_list:
+  path: '/api/applications'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Controller\ApplicationsApiController::list'
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE
+  methods: [GET]
+
+ewa_content_api.applications_create:
+  path: '/api/applications'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Controller\ApplicationsApiController::apply'
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE
+  methods: [POST]
+
+ewa_content_api.applications_confirm:
+  path: '/api/applications/{id}/confirm'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Controller\ApplicationsApiController::confirm'
+  requirements:
+    _access: 'TRUE'
+    id: '\d+'
+  options:
+    no_cache: TRUE
+  methods: [POST]
+
 # The signed-in trainee applies for more programs (Next.js Apply for a course; send the session cookie):
 #   POST /api/auth/programs  { courses: ["facilities-management", …], lang }
 ewa_content_api.auth_programs:
