@@ -46,6 +46,55 @@ final class TraineeProfile {
   public const PROGRAMS_VOCABULARY = 'programs';
 
   /**
+   * Details a trainee must have before the dashboard opens (the multi-step registration):
+   * text values must be filled in, declarations must be accepted.
+   */
+  public const REQUIRED_TO_COMPLETE = [
+    'nationalId', 'firstName', 'fatherName', 'grandfatherName', 'lastName', 'gender', 'dob', 'mobile',
+    'qualification', 'healthDeclaration', 'dataConfirm',
+  ];
+
+  /** TRUE when every REQUIRED_TO_COMPLETE value is on the account. */
+  public static function isComplete(UserInterface $account): bool {
+    foreach (self::REQUIRED_TO_COMPLETE as $key) {
+      [$field, $kind] = self::FIELDS[$key];
+      if (!$account->hasField($field)) {
+        // the trainee fields module isn't installed: nothing to complete
+        return TRUE;
+      }
+      $item = $account->get($field);
+      if ($item->isEmpty() || ($kind === 'bool' && !$item->value) || ($kind !== 'bool' && trim((string) $item->value) === '')) {
+        return FALSE;
+      }
+    }
+    return TRUE;
+  }
+
+  /** Administrators may use the dashboard without completing the registration. */
+  public static function isAdmin(UserInterface $account): bool {
+    return in_array('administrator', $account->getRoles(), TRUE) || $account->hasPermission('administer users');
+  }
+
+  /** Program nodes applied to from the "Create your Account" page (module ewa_trainee_fields). */
+  public const APPLIED_FIELD = 'field_applied_programs';
+
+  /**
+   * The published "programs" node for a Next.js program slug (/programs/{slug} alias), or NULL.
+   */
+  public static function programBySlug(string $slug): ?\Drupal\node\NodeInterface {
+    $slug = trim(strtolower($slug), "/ \t\n");
+    if ($slug === '' || !preg_match('/^[a-z0-9-]+$/', $slug)) {
+      return NULL;
+    }
+    $path = \Drupal::service('path_alias.manager')->getPathByAlias('/programs/' . $slug, 'en');
+    if (!preg_match('#^/node/(\d+)$#', $path, $m)) {
+      return NULL;
+    }
+    $node = \Drupal::entityTypeManager()->getStorage('node')->load($m[1]);
+    return ($node instanceof \Drupal\node\NodeInterface && $node->bundle() === 'programs' && $node->isPublished()) ? $node : NULL;
+  }
+
+  /**
    * The account for a sign-in identifier: username, e-mail, or National ID / Iqama number
    * (field_national_id — for accounts whose username is something else). Arabic-Indic digits
    * (٠١٢…) are accepted too. NULL when nothing matches.
@@ -161,6 +210,22 @@ final class TraineeProfile {
       }
     }
     $out['programs'] = $programs;
+
+    // programs applied to from the "Create your Account" page
+    $applied = [];
+    if ($account->hasField(self::APPLIED_FIELD)) {
+      $aliases = \Drupal::service('path_alias.manager');
+      foreach ($account->get(self::APPLIED_FIELD)->referencedEntities() as $node) {
+        $n = $node->hasTranslation($langcode) ? $node->getTranslation($langcode) : $node;
+        $alias = $aliases->getAliasByPath('/node/' . $node->id(), 'en');
+        $applied[] = [
+          'nid' => (int) $node->id(),
+          'title' => (string) $n->label(),
+          'slug' => str_starts_with($alias, '/programs/') ? substr($alias, strlen('/programs/')) : (string) $node->id(),
+        ];
+      }
+    }
+    $out['applied'] = $applied;
     return $out;
   }
 

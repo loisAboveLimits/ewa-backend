@@ -70,6 +70,17 @@ class AuthApiController extends ControllerBase {
       ? $this->userAuth->authenticate($account->getAccountName(), $password)
       : FALSE;
 
+    // A blocked account with the right password: say why sign-in is refused — "pending" when it
+    // has never signed in (waiting for an administrator to approve the registration), else
+    // "blocked". Only someone who knows the password learns this; nothing is signed in.
+    if (!$uid && $account instanceof UserInterface && $account->isBlocked()
+      && $this->userAuth->authenticate($account->getAccountName(), $password)) {
+      $state = $account->getLastLoginTime() ? 'blocked' : 'pending';
+      return $this->json(['error' => $state, 'message' => $state === 'pending'
+        ? 'This account is waiting for an administrator to approve it.'
+        : 'This account has been blocked.'], 403);
+    }
+
     if (!$uid) {
       $this->flood->register('user.failed_login_ip', $config->get('ip_window'));
       if ($floodId) {
@@ -113,6 +124,9 @@ class AuthApiController extends ControllerBase {
       'login' => $iso($account->getLastLoginTime()),
       // first name from registration (ewa_trainee_fields), for greetings
       'first_name' => $account->hasField('field_first_name') ? (string) ($account->get('field_first_name')->value ?? '') : '',
+      // the dashboard opens only when the registration is complete (administrators: always)
+      'registration_complete' => \Drupal\ewa_content_api\TraineeProfile::isComplete($account),
+      'is_admin' => \Drupal\ewa_content_api\TraineeProfile::isAdmin($account),
     ];
   }
 

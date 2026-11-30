@@ -127,6 +127,119 @@ class RegisterApiController extends ControllerBase {
     return $this->json(['status' => $active ? 'active' : 'pending', 'unmatched_programs' => $unmatched], 201);
   }
 
+  /**
+   * Quick account from the "Create your Account" page.
+   *
+   * POST /api/auth/signup  { email, mobile: "5XXXXXXXX", password, program?: "<slug>", lang }
+   *   201 { status: "active", program: { nid, title } | null }
+   *   400 { error: "invalid", fields: { email|mobile|password|program: "invalid" } }
+   *   409 { error: "email_taken" }
+   *   403 { error: "closed" }      (only administrators can register accounts)
+   *   429 { error: "too_many" }
+   *
+   * The username is the e-mail address (trainees sign in with it). The program, when given,
+   * is saved on the account (field_applied_programs) and its Program Type is added to the
+   * selected programs (field_programs), so the dashboard shows it.
+   * The account is active straight away (no administrator approval), so the trainee can log
+   * in — but the dashboard stays closed until the multi-step registration is completed
+   * (TraineeProfile::isComplete, POST /api/auth/complete). Only "Administrators only" in
+   * Account settings › "Who can register accounts?" closes sign-up.
+   */
+  public function signup(Request $request): JsonResponse {
+    $mode = $this->config('user.settings')->get('register');
+    if ($mode === 'admin_only') {
+      return $this->json(['error' => 'closed'], 403);
+    }
+    if (!$this->flood->isAllowed('ewa_content_api.register', 10, 3600)) {
+      return $this->json(['error' => 'too_many'], 429);
+    }
+    $this->flood->register('ewa_content_api.register', 3600);
+
+    $data = json_decode((string) $request->getContent(), TRUE) ?: [];
+    $mail = trim((string) ($data['email'] ?? ''));
+    $digits = strtr((string) ($data['mobile'] ?? ''), ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
+    $mobile = preg_replace('/\D+/', '', $digits);
+    // +966 5XXXXXXXX / 05XXXXXXXX → 5XXXXXXXX
+    $mobile = preg_replace('/^(?:966|0)(?=5\d{8}$)/', '', $mobile);
+    $password = (string) ($data['password'] ?? '');
+    $lang = in_array($data['lang'] ?? '', ['en', 'ar'], TRUE) ? $data['lang'] : 'en';
+    $slug = trim((string) ($data['program'] ?? ''));
+
+    $errors = [];
+    if (!\Drupal::service('email.validator')->isValid($mail) || mb_strlen($mail) > 254) {
+      $errors['email'] = 'invalid';
+    }
+    if (!preg_match('/^5\d{8}$/', $mobile)) {
+      $errors['mobile'] = 'invalid';
+    }
+    if (mb_strlen($password) < self::MIN_PASSWORD) {
+      $errors['password'] = 'invalid';
+    }
+    $program = NULL;
+    if ($slug !== '') {
+      $program = TraineeProfile::programBySlug($slug);
+      if (!$program) {
+        $errors['program'] = 'invalid';
+      }
+    }
+    if ($errors) {
+      return $this->json(['error' => 'invalid', 'fields' => $errors], 400);
+    }
+
+    $storage = $this->entityTypeManager()->getStorage('user');
+    if ($storage->loadByProperties(['mail' => $mail]) || $storage->loadByProperties(['name' => $mail])) {
+      return $this->json(['error' => 'email_taken'], 409);
+    }
+
+    /** @var \Drupal\user\UserInterface $account */
+    $account = $storage->create([
+      'name' => $mail,
+      'mail' => $mail,
+      'init' => $mail,
+      'pass' => $password,
+      // active now: the trainee logs in and completes the registration (the dashboard opens after that)
+      'status' => 1,
+      'langcode' => $lang,
+      'preferred_langcode' => $lang,
+    ]);
+    TraineeProfile::apply($account, ['mobile' => $mobile]);
+    // same role as the other trainee accounts, when the site has it
+    if ($this->entityTypeManager()->getStorage('user_role')->load('trainee')) {
+      $account->addRole('trainee');
+    }
+
+    if ($program) {
+      if ($account->hasField(TraineeProfile::APPLIED_FIELD)) {
+        $account->set(TraineeProfile::APPLIED_FIELD, [(int) $program->id()]);
+      }
+      // its Program Type (vocabulary "programs") → the selected programs shown on the dashboard
+      if ($account->hasField(TraineeProfile::PROGRAMS_FIELD) && $program->hasField('field_program_type') && !$program->get('field_program_type')->isEmpty()) {
+        $account->set(TraineeProfile::PROGRAMS_FIELD, [(int) $program->get('field_program_type')->target_id]);
+      }
+    }
+
+    $violations = $account->validate();
+    if (count($violations)) {
+      $fields = [];
+      foreach ($violations as $violation) {
+        $path = explode('.', $violation->getPropertyPath())[0];
+        $key = in_array($path, ['name', 'mail'], TRUE) ? 'email' : ($path === 'pass' ? 'password' : ($path === 'field_mobile' ? 'mobile' : $path));
+        $fields[$key] = strip_tags((string) $violation->getMessage());
+      }
+      $this->getLogger('ewa_content_api')->warning('Sign-up rejected: @fields', ['@fields' => json_encode($fields)]);
+      return $this->json(['error' => 'invalid', 'fields' => $fields], 400);
+    }
+
+    $account->save();
+
+    $out = NULL;
+    if ($program) {
+      $p = $program->hasTranslation($lang) ? $program->getTranslation($lang) : $program;
+      $out = ['nid' => (int) $program->id(), 'title' => (string) $p->label()];
+    }
+    return $this->json(['status' => 'active', 'program' => $out], 201);
+  }
+
   protected function json(array $data, int $status = 200): JsonResponse {
     $response = new JsonResponse($data, $status);
     $response->setPrivate();

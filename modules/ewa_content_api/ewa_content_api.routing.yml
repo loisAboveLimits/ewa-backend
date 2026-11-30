@@ -185,6 +185,29 @@ ewa_content_api.auth_register:
   methods: [POST]
 
 # The signed-in trainee updates their own details (Next.js My Profile; send the session cookie):
+#   POST /api/auth/complete  { nationalId, names, …, healthDeclaration, dataConfirm }  (send the session cookie)
+#   Completes the registration after Create your Account (the multi-step form).
+ewa_content_api.auth_complete:
+  path: '/api/auth/complete'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Controller\ProfileApiController::complete'
+  requirements:
+    _access: 'TRUE'
+  methods: [POST]
+  options:
+    no_cache: TRUE
+
+#   POST /api/auth/signup  { email, mobile, password, program?, lang }  (Create your Account page)
+ewa_content_api.auth_signup:
+  path: '/api/auth/signup'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Controller\RegisterApiController::signup'
+  requirements:
+    _access: 'TRUE'
+  methods: [POST]
+  options:
+    no_cache: TRUE
+
 #   POST /api/auth/profile  { firstName, mobile, … }
 ewa_content_api.auth_profile:
   path: '/api/auth/profile'

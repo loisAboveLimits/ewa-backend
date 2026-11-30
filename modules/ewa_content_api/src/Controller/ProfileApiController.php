@@ -69,6 +69,75 @@ class ProfileApiController extends ControllerBase {
   }
 
   /**
+   * The signed-in trainee completes the registration (Next.js /portals/complete-registration):
+   * the multi-step form after "Create your Account". Sets the National ID / Iqama, names,
+   * personal, academic and eligibility details and the two declarations in one go.
+   *
+   * POST /api/auth/complete   (send the Drupal session cookie)
+   *   200 { ok: true, registration_complete: true }
+   *   400 { error: "invalid", fields: {…} } · 409 { error: "nationalId_taken" } · 401 not signed in
+   */
+  public function complete(Request $request): JsonResponse {
+    if ($this->currentUser()->isAnonymous()) {
+      return $this->json(['error' => 'signed_out'], 401);
+    }
+    $account = $this->entityTypeManager()->getStorage('user')->load($this->currentUser()->id());
+    if (!$account instanceof UserInterface) {
+      return $this->json(['error' => 'signed_out'], 401);
+    }
+    $body = json_decode((string) $request->getContent(), TRUE);
+    if (!is_array($body)) {
+      return $this->json(['error' => 'invalid'], 400);
+    }
+
+    $keys = array_merge(self::EDITABLE, ['nationalId', 'healthDeclaration', 'dataConfirm']);
+    $data = array_intersect_key($body, array_flip($keys));
+    $data['nationalId'] = preg_replace('/\s+/', '', strtr((string) ($data['nationalId'] ?? ''), ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']));
+
+    $errors = $this->check($data);
+    if (!preg_match('/^[12]\d{9}$/', $data['nationalId'])) {
+      $errors['nationalId'] = 'invalid';
+    }
+    foreach (TraineeProfile::REQUIRED_TO_COMPLETE as $key) {
+      $value = $data[$key] ?? NULL;
+      if ($value === NULL || $value === '' || $value === FALSE) {
+        $errors[$key] = $errors[$key] ?? 'invalid';
+      }
+    }
+    if ($errors) {
+      return $this->json(['error' => 'invalid', 'fields' => $errors], 400);
+    }
+
+    // the National ID / Iqama belongs to one account only
+    $storage = $this->entityTypeManager()->getStorage('user');
+    $taken = array_filter(
+      array_merge($storage->loadByProperties(['name' => $data['nationalId']]), $storage->loadByProperties(['field_national_id' => $data['nationalId']])),
+      fn ($other) => (int) $other->id() !== (int) $account->id()
+    );
+    if ($taken) {
+      return $this->json(['error' => 'nationalId_taken'], 409);
+    }
+
+    TraineeProfile::apply($account, $data);
+    $fields = [];
+    foreach ($account->validate() as $violation) {
+      $field = explode('.', $violation->getPropertyPath())[0];
+      foreach (TraineeProfile::FIELDS as $key => [$name]) {
+        if ($name === $field) {
+          $fields[$key] = strip_tags((string) $violation->getMessage());
+        }
+      }
+    }
+    if ($fields) {
+      return $this->json(['error' => 'invalid', 'fields' => $fields], 400);
+    }
+    $account->save();
+    $this->getLogger('ewa_content_api')->notice('%name completed the registration.', ['%name' => $account->getAccountName()]);
+
+    return $this->json(['ok' => TRUE, 'registration_complete' => TraineeProfile::isComplete($account)]);
+  }
+
+  /**
    * The signed-in trainee applies for more programs (Next.js /users/dashboard/apply).
    *
    * POST /api/auth/programs   (send the Drupal session cookie)

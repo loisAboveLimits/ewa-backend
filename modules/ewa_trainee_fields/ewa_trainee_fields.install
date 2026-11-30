@@ -84,6 +84,12 @@ function ewa_trainee_fields_definitions(): array {
       'handler' => 'default:taxonomy_term',
       'handler_settings' => ['target_bundles' => ['programs' => 'programs'], 'auto_create' => FALSE],
     ], 'group' => 'programs'],
+
+    // ---- Programs applied to from the "Create your Account" page (content type "programs")
+    'field_applied_programs' => ['type' => 'entity_reference', 'label' => 'Applied programs', 'ar' => 'البرامج المتقدَّم إليها', 'cardinality' => -1, 'storage' => ['target_type' => 'node'], 'field' => [
+      'handler' => 'default:node',
+      'handler_settings' => ['target_bundles' => ['programs' => 'programs'], 'auto_create' => FALSE],
+    ], 'group' => 'programs'],
   ];
 }
 
@@ -157,6 +163,15 @@ function ewa_trainee_fields_install(): void {
   ewa_trainee_fields_translate($definitions);
 
   \Drupal::messenger()->addStatus(t('EWA Trainee Fields: @count user fields created.', ['@count' => count($created)]));
+}
+
+/**
+ * Adds the "Applied programs" field (programs applied to from the Create your Account page).
+ * Re-runs the install, which only creates the fields that don't exist yet.
+ */
+function ewa_trainee_fields_update_10001(): string {
+  ewa_trainee_fields_install();
+  return 'Added the "Applied programs" user field (field_applied_programs).';
 }
 
 /**
