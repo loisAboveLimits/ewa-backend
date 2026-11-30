@@ -6,6 +6,7 @@ use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\File\FileExists;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Flood\FloodInterface;
+use Drupal\ewa_content_api\CompanyNeeds;
 use Drupal\node\NodeInterface;
 use Drupal\webform\Entity\Webform;
 use Drupal\webform\Entity\WebformOptions;
@@ -35,7 +36,7 @@ use Symfony\Component\HttpFoundation\Request;
 class WebformApiController extends ControllerBase {
 
   /** Webforms the Next.js site may read and submit. */
-  protected const ALLOWED = ['ewa_contact_us', 'ewa_careers'];
+  protected const ALLOWED = ['ewa_contact_us', 'ewa_careers', CompanyNeeds::WEBFORM];
 
   /** Content type of the careers the ewa_careers webform refers to. */
   protected const CAREER_BUNDLE = 'careers';
@@ -129,6 +130,10 @@ class WebformApiController extends ControllerBase {
     $fields = [];
     if ($webform->id() === 'ewa_careers') {
       $fields += $this->prepareCareer($data, $lang);
+    }
+    // ewa_company_needs: the specializations list and totals are worked out here
+    if ($webform->id() === CompanyNeeds::WEBFORM) {
+      $fields += CompanyNeeds::prepare($data);
     }
     if (!$fields && is_array($body['files'] ?? NULL)) {
       $fields += $this->attachFiles($webform, $body['files'], $data);

@@ -291,6 +291,17 @@ ewa_content_api.admin_trainee_status:
     no_cache: TRUE
   methods: [POST]
 
+ewa_content_api.admin_submissions:
+  path: '/api/admin/submissions/{webform_id}'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Controller\AdminApiController::submissions'
+  requirements:
+    _access: 'TRUE'
+    webform_id: 'ewa_company_needs|ewa_contact_us'
+  options:
+    no_cache: TRUE
+  methods: [GET]
+
 ewa_content_api.admin_application:
   path: '/api/admin/applications/{id}'
   defaults:
@@ -358,3 +369,20 @@ ewa_content_api.program:
     slug: '[a-z0-9-]+'
     langcode: '[a-z]{2}(-[a-z]+)?'
   methods: [GET]
+
+# E-mail notifications (Configuration → System → EWA notifications)
+ewa_content_api.notification_settings:
+  path: '/admin/config/system/ewa-notifications'
+  defaults:
+    _form: '\Drupal\ewa_content_api\Form\NotificationSettingsForm'
+    _title: 'EWA notifications'
+  requirements:
+    _permission: 'administer site configuration'
+
+ewa_content_api.notification_preview:
+  path: '/admin/config/system/ewa-notifications/preview/{key}/{lang}'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Form\NotificationPreviewController::preview'
+  requirements:
+    _permission: 'administer site configuration'
+    lang: 'en|ar'

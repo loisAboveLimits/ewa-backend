@@ -1,0 +1,19 @@
+ewa_content_api.notifications:
+  type: config_object
+  label: 'EWA notification e-mails'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Send notification e-mails'
+    frontend_url:
+      type: string
+      label: 'Website address'
+    backend_url:
+      type: string
+      label: 'Backend public address'
+    notify_admin_role:
+      type: boolean
+      label: 'Send to every Administrator'
+    admin_emails:
+      type: string
+      label: 'Extra administrator addresses'

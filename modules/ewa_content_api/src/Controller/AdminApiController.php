@@ -4,6 +4,8 @@ namespace Drupal\ewa_content_api\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\ewa_content_api\Applications;
+use Drupal\ewa_content_api\CompanyNeeds;
+use Drupal\webform\Entity\Webform;
 use Drupal\ewa_content_api\TraineeProfile;
 use Drupal\node\NodeInterface;
 use Drupal\user\UserInterface;
@@ -136,6 +138,100 @@ class AdminApiController extends ControllerBase {
       '@status' => Applications::status($application),
     ]);
     return $this->json(['application' => Applications::toArray($application, $this->lang($body['lang'] ?? NULL))]);
+  }
+
+  /** Webforms whose messages the Admin Dashboard lists. */
+  protected const SUBMISSION_WEBFORMS = [CompanyNeeds::WEBFORM, 'ewa_contact_us'];
+
+  /**
+   * GET /api/admin/submissions/{webform_id}?q=&page=&lang=  Company Needs requests or Contact
+   * messages, newest first, 20 per page: { items: [{ sid, created, data, labels, specializations }], total, page, pages, counts }
+   */
+  public function submissions(Request $request, string $webform_id): JsonResponse {
+    if ($denied = $this->deny()) {
+      return $denied;
+    }
+    if (!in_array($webform_id, self::SUBMISSION_WEBFORMS, TRUE) || !\Drupal::moduleHandler()->moduleExists('webform')) {
+      return $this->json(['error' => 'not_found'], 404);
+    }
+    $webform = Webform::load($webform_id);
+    $lang = $this->lang($request->query->get('lang'));
+    $q = trim((string) $request->query->get('q', ''));
+    $page = max(0, (int) $request->query->get('page', 0));
+    $storage = $this->entityTypeManager()->getStorage('webform_submission');
+
+    $query = $storage->getQuery()->accessCheck(FALSE)->condition('webform_id', $webform_id);
+    if ($q !== '') {
+      $db = \Drupal::database();
+      $sids = $db->select('webform_submission_data', 'd')
+        ->fields('d', ['sid'])
+        ->condition('d.webform_id', $webform_id)
+        ->condition('d.value', '%' . $db->escapeLike($q) . '%', 'LIKE')
+        ->distinct()
+        ->execute()
+        ->fetchCol();
+      $query->condition('sid', $sids ?: [0], 'IN');
+    }
+    $total = (int) (clone $query)->count()->execute();
+    $ids = $query->sort('created', 'DESC')->sort('sid', 'DESC')->range($page * self::PER_PAGE, self::PER_PAGE)->execute();
+
+    // option labels of the select elements (sector, sponsorship…)
+    $options = [];
+    if ($webform) {
+      foreach ($webform->getElementsDecodedAndFlattened() as $key => $element) {
+        if (!empty($element['#options']) && is_array($element['#options'])) {
+          $options[$key] = $element['#options'];
+        }
+      }
+    }
+
+    $items = [];
+    foreach ($storage->loadMultiple($ids) as $submission) {
+      /** @var \Drupal\webform\WebformSubmissionInterface $submission */
+      $data = array_map(fn ($v) => is_array($v) ? implode(', ', $v) : (string) $v, $submission->getData());
+      $labels = [];
+      foreach ($options as $key => $list) {
+        if (isset($data[$key]) && $data[$key] !== '') {
+          $labels[$key] = (string) ($list[$data[$key]] ?? $data[$key]);
+        }
+      }
+      $item = [
+        'sid' => (int) $submission->id(),
+        'created' => gmdate('Y-m-d\TH:i:s\Z', (int) $submission->getCreatedTime()),
+        'langcode' => $submission->language()->getId(),
+        'data' => $data,
+        'labels' => $labels,
+      ];
+      if ($webform_id === CompanyNeeds::WEBFORM) {
+        $item['labels']['sector'] = CompanyNeeds::sectorLabel($data['sector'] ?? '', $lang);
+        $item['specializations'] = [];
+        foreach ((array) json_decode($data['specializations_json'] ?? '[]', TRUE) as $s) {
+          if (is_array($s) && isset($s['key'])) {
+            $item['specializations'][] = [
+              'key' => $s['key'],
+              'name' => CompanyNeeds::specializationLabel((string) $s['key'], $lang),
+              'men' => (int) ($s['men'] ?? 0),
+              'women' => (int) ($s['women'] ?? 0),
+            ];
+          }
+        }
+      }
+      $items[] = $item;
+    }
+
+    $counts = [];
+    foreach (self::SUBMISSION_WEBFORMS as $id) {
+      $counts[$id] = (int) $storage->getQuery()->accessCheck(FALSE)->condition('webform_id', $id)->count()->execute();
+    }
+
+    return $this->json([
+      'items' => $items,
+      'total' => $total,
+      'page' => $page,
+      'per_page' => self::PER_PAGE,
+      'pages' => (int) ceil($total / self::PER_PAGE),
+      'counts' => $counts,
+    ]);
   }
 
   /** Trainee row: identity, account Status, registration state and applications. */

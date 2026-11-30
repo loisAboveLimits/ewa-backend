@@ -1,0 +1,5 @@
+enabled: true
+frontend_url: ''
+backend_url: ''
+notify_admin_role: true
+admin_emails: ''

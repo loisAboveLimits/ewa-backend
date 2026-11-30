@@ -1,0 +1,6 @@
+ewa_content_api.notification_settings:
+  title: 'EWA notifications'
+  description: 'E-mails to trainees and administrators: registrations, applications and status changes.'
+  route_name: ewa_content_api.notification_settings
+  parent: system.admin_config_system
+  weight: 20

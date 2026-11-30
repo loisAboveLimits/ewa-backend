@@ -234,8 +234,17 @@ class RegisterApiController extends ControllerBase {
 
     // the program applied to → an Application (with its own Status) on the dashboard
     if ($program && \Drupal\ewa_content_api\Applications::available()) {
-      \Drupal\ewa_content_api\Applications::apply($account, $program);
+      // its e-mails are part of the welcome e-mail below
+      \Drupal\ewa_content_api\Notifications::$quiet = TRUE;
+      try {
+        \Drupal\ewa_content_api\Applications::apply($account, $program);
+      }
+      finally {
+        \Drupal\ewa_content_api\Notifications::$quiet = FALSE;
+      }
     }
+    // welcome e-mail to the trainee + "new registration" to the administrators
+    \Drupal\ewa_content_api\Notifications::accountCreated($account, $program);
 
     $out = NULL;
     if ($program) {

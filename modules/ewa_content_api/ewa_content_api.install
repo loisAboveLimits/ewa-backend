@@ -1,0 +1,42 @@
+<?php
+
+/**
+ * @file
+ * Install / update for EWA Content API.
+ */
+
+use Drupal\ewa_content_api\Notifications;
+
+/**
+ * Implements hook_install().
+ */
+function ewa_content_api_install(): void {
+  Notifications::useHtmlMailer();
+  \Drupal\ewa_content_api\CompanyNeeds::ensureWebform();
+}
+
+/**
+ * Notification e-mails: HTML mailer for this module and the default settings.
+ */
+function ewa_content_api_update_10001(): string {
+  Notifications::useHtmlMailer();
+  $config = \Drupal::configFactory()->getEditable(Notifications::CONFIG);
+  if ($config->isNew()) {
+    $config->setData([
+      'enabled' => TRUE,
+      'frontend_url' => '',
+      'backend_url' => '',
+      'notify_admin_role' => TRUE,
+      'admin_emails' => '',
+    ])->save();
+  }
+  return 'Notification e-mails are on. Set the website address under Configuration → System → EWA notifications.';
+}
+
+/**
+ * Company Needs: the webform "EWA Company Needs" (requests sent from the website's /company-needs page).
+ */
+function ewa_content_api_update_10002(): string {
+  \Drupal\ewa_content_api\CompanyNeeds::ensureWebform();
+  return 'Added the webform EWA Company Needs (Structure → Webforms).';
+}
