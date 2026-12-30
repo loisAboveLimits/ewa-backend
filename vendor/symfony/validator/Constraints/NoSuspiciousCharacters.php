@@ -34,12 +34,17 @@ class NoSuspiciousCharacters extends Constraint
         self::RESTRICTION_LEVEL_ERROR => 'RESTRICTION_LEVEL_ERROR',
         self::INVISIBLE_ERROR => 'INVISIBLE_ERROR',
         self::MIXED_NUMBERS_ERROR => 'MIXED_NUMBERS_ERROR',
-        self::HIDDEN_OVERLAY_ERROR => 'INVALID_CASE_ERROR',
+        self::HIDDEN_OVERLAY_ERROR => 'HIDDEN_OVERLAY_ERROR',
     ];
 
     /**
      * Check a string for the presence of invisible characters such as zero-width spaces,
      * or character sequences that are likely not to display such as multiple occurrences of the same non-spacing mark.
+     *
+     * Invisible characters include zero-width spaces, the word joiner, bidirectional embeddings, overrides and isolates,
+     * and tag characters outside of the flags of England, Scotland and Wales. Invisible characters also include Hangul
+     * fillers that are not part of a syllable and deprecated Khmer inherent vowels. Joiners, variation selectors,
+     * direction marks, the Mongolian vowel separator and soft hyphens are allowed, as some scripts and emoji need them.
      */
     public const CHECK_INVISIBLE = 32;
 

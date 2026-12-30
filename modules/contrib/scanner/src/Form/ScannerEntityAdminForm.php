@@ -206,15 +206,16 @@ class ScannerEntityAdminForm extends ConfigFormBase {
         continue;
       }
       [$entity_type, $bundle] = explode(':', $key);
+      $base_fields = ['title', 'subject', $this->entityTypeManager->getDefinition($entity_type)->getKey('label')];
       $field_definitions = $this->entityFieldManager->getFieldDefinitions($entity_type, $bundle);
       foreach ($field_definitions as $field_name => $field_definition) {
         if ($field_definition->isComputed() || $field_definition->isInternal()) {
           continue;
         }
-        // Only allow configurable fields (created via UI) and the essential
-        // 'title' base field.
+        // Only allow configurable fields (created via UI), the essential
+        // 'title' base field and the entity type's label base field.
         // > Subject for comments.
-        if (!$field_definition instanceof FieldConfigInterface && !in_array($field_name, ['title', 'subject'])) {
+        if (!$field_definition instanceof FieldConfigInterface && !in_array($field_name, $base_fields, TRUE)) {
           continue;
         }
 

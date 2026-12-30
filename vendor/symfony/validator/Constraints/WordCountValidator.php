@@ -41,10 +41,15 @@ final class WordCountValidator extends ConstraintValidator
 
         $iterator = \IntlBreakIterator::createWordInstance($constraint->locale);
         $iterator->setText($value);
-        $words = iterator_to_array($iterator->getPartsIterator());
+        $parts = $iterator->getPartsIterator();
 
-        // erase "blank words" and don't count them as words
-        $wordsCount = \count(array_filter(array_map(trim(...), $words), static fn ($word) => '' !== $word));
+        // spaces, punctuation and symbols are also parts, but ICU doesn't tag them as words
+        $wordsCount = 0;
+        foreach ($parts as $_) {
+            if (\IntlBreakIterator::WORD_NONE_LIMIT <= $parts->getRuleStatus()) {
+                ++$wordsCount;
+            }
+        }
 
         if (null !== $constraint->min && $wordsCount < $constraint->min) {
             $this->context->buildViolation($constraint->minMessage)
@@ -52,6 +57,7 @@ final class WordCountValidator extends ConstraintValidator
                 ->setParameter('{{ min }}', $constraint->min)
                 ->setPlural($constraint->min)
                 ->setInvalidValue($value)
+                ->setCode(WordCount::TOO_SHORT_ERROR)
                 ->addViolation();
         } elseif (null !== $constraint->max && $wordsCount > $constraint->max) {
             $this->context->buildViolation($constraint->maxMessage)
@@ -59,6 +65,7 @@ final class WordCountValidator extends ConstraintValidator
                 ->setParameter('{{ max }}', $constraint->max)
                 ->setPlural($constraint->max)
                 ->setInvalidValue($value)
+                ->setCode(WordCount::TOO_LONG_ERROR)
                 ->addViolation();
         }
     }

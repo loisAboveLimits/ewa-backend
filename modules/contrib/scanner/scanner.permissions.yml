@@ -8,3 +8,4 @@ perform search and replace:
 perform search only:
   title: Perform search only
   description: Users with this permission are only allow to search, not replace.
+  restrict access: TRUE

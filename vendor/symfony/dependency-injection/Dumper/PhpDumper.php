@@ -417,9 +417,10 @@ class PhpDumper extends Dumper
     private function analyzeReferences(): void
     {
         (new AnalyzeServiceReferencesPass(false, $this->hasProxyDumper))->process($this->container);
-        $checkedNodes = [];
         $this->circularReferences = [];
         $this->singleUsePrivateIds = [];
+        $references = [];
+        $constructorReferences = [];
         foreach ($this->container->getCompiler()->getServiceReferenceGraph()->getNodes() as $id => $node) {
             if (!$node->getValue() instanceof Definition) {
                 continue;
@@ -429,96 +430,105 @@ class PhpDumper extends Dumper
                 $this->singleUsePrivateIds[$id] = $id;
             }
 
-            $this->collectCircularReferences($id, $node->getOutEdges(), $checkedNodes);
+            $references[$id] ??= [];
+            $constructorReferences[$id] ??= [];
+            foreach ($node->getOutEdges() as $edge) {
+                $targetNode = $edge->getDestNode();
+
+                // A direct self-reference is dumped as the local $instance, unless it comes from
+                // an expression: that compiles to a container lookup, which re-enters the factory
+                // unless the service is shared before its setup runs.
+                $selfReferenceIsInlined = !$edge->isFromExpression() || $edge->isReferencedByConstructor();
+
+                if (($node === $targetNode && !$edge->isLazy() && $selfReferenceIsInlined) || !$targetNode->getValue() instanceof Definition || $edge->isWeak()) {
+                    continue;
+                }
+
+                $targetId = $targetNode->getId();
+                $references[$id][$targetId] = true;
+                if ($edge->isReferencedByConstructor() && !$edge->isLazy()) {
+                    $constructorReferences[$id][$targetId] = true;
+                }
+            }
         }
 
         $this->container->getCompiler()->getServiceReferenceGraph()->clear();
+
+        // A reference is part of a loop when both ends are in the same strongly connected component.
+        // The loop goes only through constructors when both ends are also in the same component of the constructor references.
+        $components = $this->collectStronglyConnectedComponents($references);
+        $constructorComponents = $this->collectStronglyConnectedComponents($constructorReferences);
+        foreach ($references as $id => $targetIds) {
+            foreach (array_keys($targetIds) as $targetId) {
+                if ($components[$id] === $components[$targetId]) {
+                    $this->circularReferences[$id][$targetId] = isset($constructorReferences[$id][$targetId]) && $constructorComponents[$id] === $constructorComponents[$targetId];
+                }
+            }
+        }
+
         $this->singleUsePrivateIds = array_diff_key($this->singleUsePrivateIds, $this->circularReferences);
     }
 
-    private function collectCircularReferences(string $sourceId, array $edges, array &$checkedNodes, array &$loops = [], array $path = [], bool $byConstructor = true): void
+    /**
+     * Runs Tarjan's algorithm without recursion, so that deep service graphs cannot exhaust the stack.
+     *
+     * @param array<string, array<string, true>> $references
+     *
+     * @return array<string, int> The component of each service
+     */
+    private function collectStronglyConnectedComponents(array $references): array
     {
-        $path[$sourceId] = $byConstructor;
-        $checkedNodes[$sourceId] = true;
-        foreach ($edges as $edge) {
-            $node = $edge->getDestNode();
-            $id = $node->getId();
+        $components = [];
+        $index = [];
+        $lowLink = [];
+        $stack = [];
+        $onStack = [];
+        $nextIndex = 0;
 
-            // A direct self-reference is dumped as the local $instance, unless it comes from
-            // an expression: that compiles to a container lookup, which re-enters the factory
-            // unless the service is shared before its setup runs.
-            $selfReferenceIsInlined = !$edge->isFromExpression() || $edge->isReferencedByConstructor();
-
-            if (($sourceId === $id && !$edge->isLazy() && $selfReferenceIsInlined) || !$node->getValue() instanceof Definition || $edge->isWeak()) {
+        foreach (array_keys($references) as $rootId) {
+            if (isset($index[$rootId])) {
                 continue;
             }
 
-            if (isset($path[$id])) {
-                $loop = null;
-                $loopByConstructor = $edge->isReferencedByConstructor() && !$edge->isLazy();
-                $pathInLoop = [$id, []];
-                foreach ($path as $k => $pathByConstructor) {
-                    if (null !== $loop) {
-                        $loop[] = $k;
-                        $pathInLoop[1][$k] = $pathByConstructor;
-                        $loops[$k][] = &$pathInLoop;
-                        $loopByConstructor = $loopByConstructor && $pathByConstructor;
-                    } elseif ((string) $k === $id) {
-                        $loop = [];
-                    }
-                }
-                $this->addCircularReferences($id, $loop, $loopByConstructor);
-            } elseif (!isset($checkedNodes[$id])) {
-                $this->collectCircularReferences($id, $node->getOutEdges(), $checkedNodes, $loops, $path, $edge->isReferencedByConstructor() && !$edge->isLazy());
-            } elseif (isset($loops[$id])) {
-                // we already had detected loops for this edge
-                // let's check if we have a common ancestor in one of the detected loops
-                foreach ($loops[$id] as [$first, $loopPath]) {
-                    if (!isset($path[$first])) {
-                        continue;
-                    }
-                    // We have a common ancestor, let's fill the current path
-                    $fillPath = null;
-                    foreach ($loopPath as $k => $pathByConstructor) {
-                        if (null !== $fillPath) {
-                            $fillPath[$k] = $pathByConstructor;
-                        } elseif ((string) $k === $id) {
-                            $fillPath = $path;
-                            $fillPath[$k] = $pathByConstructor;
-                        }
+            $index[$rootId] = $lowLink[$rootId] = $nextIndex++;
+            $stack[] = $rootId;
+            $onStack[$rootId] = true;
+            $visits = [[$rootId, array_keys($references[$rootId])]];
+
+            while ($visits) {
+                $top = \count($visits) - 1;
+                $id = $visits[$top][0];
+
+                if (null !== $targetId = array_pop($visits[$top][1])) {
+                    if (!isset($index[$targetId])) {
+                        $index[$targetId] = $lowLink[$targetId] = $nextIndex++;
+                        $stack[] = $targetId;
+                        $onStack[$targetId] = true;
+                        $visits[] = [$targetId, array_keys($references[$targetId] ?? [])];
+                    } elseif (isset($onStack[$targetId])) {
+                        $lowLink[$id] = min($lowLink[$id], $index[$targetId]);
                     }
 
-                    // we can now build the loop
-                    $loop = null;
-                    $loopByConstructor = $edge->isReferencedByConstructor() && !$edge->isLazy();
-                    foreach ($fillPath as $k => $pathByConstructor) {
-                        if (null !== $loop) {
-                            $loop[] = $k;
-                            $loopByConstructor = $loopByConstructor && $pathByConstructor;
-                        } elseif ((string) $k === $first) {
-                            $loop = [];
-                        }
-                    }
-                    $this->addCircularReferences($first, $loop, $loopByConstructor);
-                    break;
+                    continue;
+                }
+
+                array_pop($visits);
+                if ($visits) {
+                    $parentId = $visits[$top - 1][0];
+                    $lowLink[$parentId] = min($lowLink[$parentId], $lowLink[$id]);
+                }
+
+                if ($lowLink[$id] === $index[$id]) {
+                    do {
+                        $memberId = array_pop($stack);
+                        unset($onStack[$memberId]);
+                        $components[$memberId] = $index[$id];
+                    } while ($memberId !== $id);
                 }
             }
         }
-        unset($path[$sourceId]);
-    }
 
-    private function addCircularReferences(string $sourceId, array $currentPath, bool $byConstructor): void
-    {
-        $currentId = $sourceId;
-        $currentPath = array_reverse($currentPath);
-        $currentPath[] = $currentId;
-        foreach ($currentPath as $parentId) {
-            if (empty($this->circularReferences[$parentId][$currentId])) {
-                $this->circularReferences[$parentId][$currentId] = $byConstructor;
-            }
-
-            $currentId = $parentId;
-        }
+        return $components;
     }
 
     private function collectLineage(string $class, array &$lineage): void
@@ -848,7 +858,6 @@ class PhpDumper extends Dumper
         $this->definitionVariables = new \SplObjectStorage();
         $this->referenceVariables = [];
         $this->variableCount = 0;
-        $this->referenceVariables[$id] = new Variable('instance');
 
         $return = [];
 
@@ -947,6 +956,11 @@ class PhpDumper extends Dumper
                 }
                 $lazyLoad = $asGhostObject ? '$proxy' : 'false';
 
+                if ($asGhostObject) {
+                    // $lazyLoad is the ghost object when its constructor is called
+                    $this->referenceVariables[$id] = new Variable('lazyLoad');
+                }
+
                 $factoryCode = $asFile ? \sprintf('self::do($container, %s)', $lazyLoad) : \sprintf('self::%s($container, %s)', $methodName, $lazyLoad);
                 $code .= $this->getProxyDumper()->getProxyFactoryCode($definition, $id, $factoryCode);
             }
@@ -954,7 +968,7 @@ class PhpDumper extends Dumper
             $c = $this->addServiceInclude($id, $definition, null !== $isProxyCandidate);
 
             if ('' !== $c && $isProxyCandidate && !$definition->isShared()) {
-                $c = implode("\n", array_map(static fn ($line) => $line ? '    '.$line : $line, explode("\n", $c)));
+                $c = implode("\n", \array_map(static fn ($line) => $line ? '    '.$line : $line, explode("\n", $c)));
                 $code .= "        static \$include = true;\n\n";
                 $code .= "        if (\$include) {\n";
                 $code .= $c;
@@ -968,13 +982,13 @@ class PhpDumper extends Dumper
 
             if ($this->sharesBeforeSetup) {
                 $this->sharesBeforeSetup = false;
-                $c = implode("\n", array_map(static fn ($line) => $line ? '    '.$line : $line, explode("\n", $c)));
+                $c = implode("\n", \array_map(static fn ($line) => $line ? '    '.$line : $line, explode("\n", $c)));
 
                 $c = \sprintf("        try {\n%s        } catch (\\Throwable \$e) {\n            unset(%s);\n\n            throw \$e;\n        }\n", $c, $this->getServiceAccessor($id));
             }
 
             if (!$isProxyCandidate && !$definition->isShared()) {
-                $c = implode("\n", array_map(static fn ($line) => $line ? '    '.$line : $line, explode("\n", $c)));
+                $c = implode("\n", \array_map(static fn ($line) => $line ? '    '.$line : $line, explode("\n", $c)));
                 $lazyloadInitialization = $definition->isLazy() ? ', $lazyLoad = true' : '';
 
                 $c = \sprintf("        %s = function (\$container%s) {\n%s        };\n\n        return %1\$s(\$container);\n", $factory, $lazyloadInitialization, $c);
@@ -1017,6 +1031,11 @@ class PhpDumper extends Dumper
         [$callCount, $behavior] = $this->serviceCalls[$targetId];
 
         if ($id === $targetId) {
+            if ($forConstructor && !isset($this->definitionVariables[$definition])) {
+                // $instance is created after the arguments of its own constructor
+                return '';
+            }
+
             return $this->addInlineService($id, $definition, $definition);
         }
 
@@ -1100,6 +1119,7 @@ class PhpDumper extends Dumper
 
             if ('instance' === $name) {
                 $code .= $this->addServiceInstance($id, $definition, $isSimpleInstance);
+                $this->referenceVariables[$id] = new Variable('instance');
             } else {
                 $code .= $this->addNewInstance($inlineDef, '        $'.$name.' = ', $id);
             }
@@ -1452,7 +1472,7 @@ class PhpDumper extends Dumper
         $code = '';
         ksort($deprecated);
         foreach ($deprecated as $param => $deprecation) {
-            $code .= '        '.$this->doExport($param).' => ['.implode(', ', array_map($this->doExport(...), $deprecation))."],\n";
+            $code .= '        '.$this->doExport($param).' => ['.implode(', ', \array_map($this->doExport(...), $deprecation))."],\n";
         }
 
         return "    private const DEPRECATED_PARAMETERS = [\n{$code}    ];\n\n";
@@ -1808,7 +1828,7 @@ class PhpDumper extends Dumper
         }
 
         // re-indent the wrapped code
-        $code = implode("\n", array_map(static fn ($line) => $line ? '    '.$line : $line, explode("\n", $code)));
+        $code = implode("\n", \array_map(static fn ($line) => $line ? '    '.$line : $line, explode("\n", $code)));
 
         return \sprintf("        if (%s) {\n%s        }\n", $condition, $code);
     }
@@ -2312,7 +2332,7 @@ class PhpDumper extends Dumper
         }
         if (\is_string($value) && str_contains($value, "\n")) {
             $cleanParts = explode("\n", $value);
-            $cleanParts = array_map(static fn ($part) => var_export($part, true), $cleanParts);
+            $cleanParts = \array_map(static fn ($part) => var_export($part, true), $cleanParts);
             $export = implode('."\n".', $cleanParts);
         } else {
             $export = var_export($value, true);
@@ -2322,11 +2342,11 @@ class PhpDumper extends Dumper
             $export = $resolvedExport;
             if (str_ends_with($export, ".''")) {
                 $export = substr($export, 0, -3);
-                if ("'" === $export[1]) {
+                if (preg_match("/^''\.\\\$container->getEnv\('string:[^']++'\)$/", $export)) {
                     $export = substr_replace($export, '', 23, 7);
                 }
             }
-            if ("'" === $export[1]) {
+            if (str_starts_with($export, "''.")) {
                 $export = substr($export, 3);
             }
         }

@@ -145,3 +145,16 @@ adds the matching terms of the "programs" vocabulary to the trainee's `field_pro
 already there are kept). Answers `{ ok, added, programs, unmatched_programs }`, 400 when no course
 matched a program, 401 when signed out. Registration (`POST /api/auth/register`) no longer needs
 `courses` — new trainees choose programs after signing in.
+
+## FAQ
+
+Content type **FAQ** (`faq`), created by update 10003 (`drush updb` or /update.php) together with the
+13 questions the website showed before, in English and Arabic (`content/faq.json`; only added when
+the site has no FAQ yet). One node per question: **Question** (title), **Answer** (`field_content`,
+full HTML), **Link under the answer** (`field_faq_link`, e.g. `/sponsors` + its text), **Order**
+(`field_weigth`, lower first) and **Anchor** (`field_slug`, the `#id` in `/faq#become-sponsor`;
+filled from the English question when empty). Translate each question into Arabic.
+
+`GET /api/faq/{langcode}` — published questions by Order: `nid, id, question, answer (HTML), lang,
+weight, link ({ url, label, external } or null)`. The Next.js /faq page reads it (every 60 s) and
+falls back to its built-in questions when Drupal can't be reached.

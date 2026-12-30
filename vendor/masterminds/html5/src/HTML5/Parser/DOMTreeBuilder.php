@@ -46,6 +46,17 @@ class DOMTreeBuilder implements EventHandler
 
     const OPT_IMPLICIT_NS = 'implicit_namespaces';
 
+    /*
+     * Keys of the $nsStack entries which describe the content being parsed. They hold a space,
+     * so they cannot clash with a namespace prefix.
+     */
+
+    // The namespace of the surrounding SVG or MathML content, unset or null in HTML content
+    private const FOREIGN_CONTENT = ' foreign';
+
+    // The MathML text integration point whose content is being parsed
+    private const TEXT_INTEGRATION_POINT = ' text';
+
     /**
      * Holds the HTML5 element names that causes a namespace switch.
      *
@@ -161,6 +172,24 @@ class DOMTreeBuilder implements EventHandler
     protected $quirks = true;
 
     protected $errors = array();
+
+    /**
+     * The number of open elements per tag name, from $openTagsFrom up to the root.
+     *
+     * Elements opened below $openTagsFrom are counted by autoclose() when needed.
+     *
+     * @var array<string, int>
+     */
+    private array $openTags = array();
+
+    /**
+     * Whether each open AUTOCLOSE_P element is a <p>, from the root down to $openTagsFrom.
+     *
+     * @var bool[]
+     */
+    private array $openAutocloseP = array();
+
+    private ?\DOMNode $openTagsFrom = null;
 
     public function __construct($isFragment = false, array $options = array())
     {
@@ -280,11 +309,17 @@ class DOMTreeBuilder implements EventHandler
             $this->parseError('No DOCTYPE specified.');
         }
 
+        $foreign = $this->foreignContent();
+        if (null !== $foreign && Elements::isForeignContentBreakout(strtolower($name), $attributes)) {
+            $this->closeForeignContent();
+            $foreign = $this->foreignContent();
+        }
+
         // SPECIAL TAG HANDLING:
         // Spec says do this, and "don't ask."
         // find the spec where this is defined... looks problematic
-        if ('image' === $name && !($this->insertMode === static::IM_IN_SVG || $this->insertMode === static::IM_IN_MATHML)) {
-            $name = 'img';
+        if ('image' === $name && null === $foreign) {
+            $name = $lname = 'img';
         }
 
         // Autoclose p tags where appropriate.
@@ -325,13 +360,42 @@ class DOMTreeBuilder implements EventHandler
             $lname = Elements::normalizeSvgElement($lname);
         }
 
+        if ($this->onlyInline && Elements::isA($lname, Elements::BLOCK_TAG)) {
+            $this->autoclose($this->onlyInline);
+            $this->onlyInline = null;
+        }
+
+        // some elements as table related tags might have optional end tags that force us to auto close multiple tags
+        // https://www.w3.org/TR/html401/struct/tables.html
+        if ($this->current instanceof \DOMElement && isset(Elements::$optionalEndElementsParentsToClose[$lname])) {
+            foreach (Elements::$optionalEndElementsParentsToClose[$lname] as $parentElName) {
+                if ($this->current instanceof \DOMElement && $this->current->tagName === $parentElName) {
+                    $this->autoclose($parentElName);
+                }
+            }
+        }
+
         $pushes = 0;
-        // when we found a tag thats appears inside $nsRoots, we have to switch the defalut namespace
-        if (isset($this->nsRoots[$lname]) && $this->nsStack[0][''] !== $this->nsRoots[$lname]) {
-            array_unshift($this->nsStack, array(
-                '' => $this->nsRoots[$lname],
-            ) + $this->nsStack[0]);
-            ++$pushes;
+        // The autoclosing above may have left the SVG or MathML content
+        $foreign = $this->foreignContent();
+        // <mglyph> and <malignmark> stay MathML elements in a text integration point
+        $isMathMlGlyph = ('mglyph' === $lname || 'malignmark' === $lname)
+            && isset($this->nsStack[0][self::TEXT_INTEGRATION_POINT])
+            && $this->nsStack[0][self::TEXT_INTEGRATION_POINT] === $this->current;
+
+        // when we found a tag thats appears inside $nsRoots, we have to switch the defalut namespace.
+        // In SVG and MathML content only an <svg> directly inside <annotation-xml> does.
+        $root = $isMathMlGlyph ? 'math' : $lname;
+        if (isset($this->nsRoots[$root]) && (null === $foreign || ('svg' === $root && self::NAMESPACE_MATHML === $foreign
+            && $this->current instanceof \DOMElement && 'annotation-xml' === $this->current->tagName))) {
+            $foreign = 'html' === $root ? null : $this->nsRoots[$root];
+            if ($this->nsStack[0][''] !== $this->nsRoots[$root] || null !== $foreign) {
+                array_unshift($this->nsStack, array(
+                    '' => $this->nsRoots[$root],
+                    self::FOREIGN_CONTENT => $foreign,
+                ) + $this->nsStack[0]);
+                ++$pushes;
+            }
         }
         $needsWorkaround = false;
         if (isset($this->options['xmlNamespaces']) && $this->options['xmlNamespaces']) {
@@ -348,21 +412,6 @@ class DOMTreeBuilder implements EventHandler
                         substr($aName, $pos + 1) => $aVal,
                     ) + $this->nsStack[0]);
                     ++$pushes;
-                }
-            }
-        }
-
-        if ($this->onlyInline && Elements::isA($lname, Elements::BLOCK_TAG)) {
-            $this->autoclose($this->onlyInline);
-            $this->onlyInline = null;
-        }
-
-        // some elements as table related tags might have optional end tags that force us to auto close multiple tags
-        // https://www.w3.org/TR/html401/struct/tables.html
-        if ($this->current instanceof \DOMElement && isset(Elements::$optionalEndElementsParentsToClose[$lname])) {
-            foreach (Elements::$optionalEndElementsParentsToClose[$lname] as $parentElName) {
-                if ($this->current instanceof \DOMElement && $this->current->tagName === $parentElName) {
-                    $this->autoclose($parentElName);
                 }
             }
         }
@@ -400,6 +449,21 @@ class DOMTreeBuilder implements EventHandler
 
         if (Elements::isA($lname, Elements::BLOCK_ONLY_INLINE)) {
             $this->onlyInline = $lname;
+        }
+
+        // The children of an integration point are HTML, the element itself is not
+        if (null !== $foreign && Elements::isHtmlIntegrationPoint(
+            self::NAMESPACE_SVG === $foreign, $lname, isset($attributes['encoding']) ? $attributes['encoding'] : null
+        )) {
+            $content = array(
+                '' => self::NAMESPACE_HTML,
+                self::FOREIGN_CONTENT => null,
+            );
+            if (self::NAMESPACE_MATHML === $foreign && Elements::isMathMlTextIntegrationPoint($lname)) {
+                $content[self::TEXT_INTEGRATION_POINT] = $ele;
+            }
+            array_unshift($this->nsStack, $content + $this->nsStack[0]);
+            ++$pushes;
         }
 
         // When we add some namespacess, we have to track them. Later, when "endElement" is invoked, we have to remove them.
@@ -446,6 +510,7 @@ class DOMTreeBuilder implements EventHandler
             }
         }
 
+        $parent = $this->current;
         if ($this->frag !== $this->current && $this->rules->hasRules($name)) {
             // Some elements have special processing rules. Handle those separately.
             $this->current = $this->rules->evaluate($ele, $this->current);
@@ -460,9 +525,21 @@ class DOMTreeBuilder implements EventHandler
             // Self-closing tags should only be respected on foreign elements
             // (and are implied on void elements)
             // See: https://www.w3.org/TR/html5/syntax.html#start-tags
-            if (Elements::isHtml5Element($name)) {
+            if (null === $foreign && Elements::isHtml5Element($name)) {
                 $selfClosing = false;
             }
+        }
+
+        // TreeBuildingRules may have closed $parent, its namespaces sit below the ones of $ele
+        if ($ele->parentNode !== $parent && isset($this->pushes[$cid = spl_object_id($parent)])) {
+            array_splice($this->nsStack, $pushes, $this->pushes[$cid][0]);
+            unset($this->pushes[$cid]);
+        }
+
+        if ($parent === $this->openTagsFrom && $ele->parentNode !== $parent) {
+            // TreeBuildingRules closed $parent
+            $this->forgetOpenTag($parent->tagName);
+            $this->openTagsFrom = $ele->parentNode;
         }
 
         // This is sort of a last-ditch attempt to correct for cases where no head/body
@@ -486,7 +563,10 @@ class DOMTreeBuilder implements EventHandler
 
         // Return the element mask, which the tokenizer can then use to set
         // various processing rules.
-        return Elements::element($name);
+        $mask = Elements::element($name);
+
+        // SVG and MathML elements have no raw text: <style> in <svg> holds markup
+        return null === $foreign ? $mask : $mask & ~(Elements::TEXT_RAW | Elements::TEXT_RCDATA);
     }
 
     public function endTag($name)
@@ -530,20 +610,10 @@ class DOMTreeBuilder implements EventHandler
             $lname = Elements::normalizeSvgElement($lname);
         }
 
-        $cid = spl_object_id($this->current);
-
         // XXX: HTML has no parent. What do we do, though,
         // if this element appears in the wrong place?
         if ('html' === $lname) {
             return;
-        }
-
-        // remove the namespaced definded by current node
-        if (isset($this->pushes[$cid])) {
-            for ($i = 0; $i < $this->pushes[$cid][0]; ++$i) {
-                array_shift($this->nsStack);
-            }
-            unset($this->pushes[$cid]);
         }
 
         if (!$this->autoclose($lname)) {
@@ -587,6 +657,15 @@ class DOMTreeBuilder implements EventHandler
 
             return;
         }
+
+        // A newline right after a <pre>, <listing> or <textarea> tag only makes the markup easier to read.
+        if ("\n" === substr($data, 0, 1) && $this->insertMode < static::IM_IN_SVG
+            && $this->current instanceof \DOMElement && !$this->current->hasChildNodes()
+            && Elements::isA($this->current->tagName, Elements::IGNORE_FIRST_NEWLINE)
+        ) {
+            $data = substr($data, 1);
+        }
+
         // fprintf(STDOUT, "Appending text %s.", $data);
         $node = $this->doc->createTextNode($data);
         $this->current->appendChild($node);
@@ -626,6 +705,8 @@ class DOMTreeBuilder implements EventHandler
             if (!empty($res)) {
                 $this->current = $res;
             }
+            $this->openTags = $this->openAutocloseP = array();
+            $this->openTagsFrom = null;
 
             return;
         }
@@ -662,6 +743,28 @@ class DOMTreeBuilder implements EventHandler
     }
 
     /**
+     * The namespace of the SVG or MathML content being parsed, or null in HTML content.
+     */
+    private function foreignContent(): ?string
+    {
+        return isset($this->nsStack[0][self::FOREIGN_CONTENT]) ? $this->nsStack[0][self::FOREIGN_CONTENT] : null;
+    }
+
+    /**
+     * Close the open SVG and MathML elements, up to the closest HTML content.
+     */
+    private function closeForeignContent(): void
+    {
+        while ($this->current instanceof \DOMElement && null !== $this->foreignContent()) {
+            $this->autoclose($this->current->tagName);
+        }
+
+        if (null === $this->foreignContent()) {
+            $this->insertMode = static::IM_IN_BODY;
+        }
+    }
+
+    /**
      * Automatically climb the tree and close the closest node with the matching $tag.
      *
      * @param string $tagName
@@ -670,33 +773,113 @@ class DOMTreeBuilder implements EventHandler
      */
     protected function autoclose($tagName)
     {
+        // Look for $tagName among the elements opened since the last call,
+        // and count them on the way.
         $working = $this->current;
-        do {
-            if (XML_ELEMENT_NODE !== $working->nodeType) {
+        $opened = array();
+        $blocked = false;
+        while ($working !== $this->openTagsFrom) {
+            if (!$working instanceof \DOMElement) {
+                // On the first call, or when the DOM changed, count all open elements again
+                $this->openTags = $this->openAutocloseP = array();
+                break;
+            }
+            $name = $working->tagName;
+            if (!$blocked) {
+                if ($name === $tagName) {
+                    for ($closed = $this->current; $closed !== $working; $closed = $closed->parentNode) {
+                        $this->popNamespaces($closed);
+                    }
+                    $this->popNamespaces($working);
+                    $this->current = $working->parentNode;
+
+                    return true;
+                }
+                // Same stop as below when looking for a <p>, but keep counting
+                $blocked = 'p' === $tagName && $working !== $this->current && Elements::isA($name, Elements::AUTOCLOSE_P);
+            }
+            $opened[] = $name;
+            $working = $working->parentNode;
+        }
+        for ($i = count($opened) - 1; $i >= 0; --$i) {
+            $this->rememberOpenTag($opened[$i]);
+        }
+        $this->openTagsFrom = $this->current;
+
+        // Use the counts to return early when no open element matches.
+        // Walking up to the root every time is quadratic on deeply nested markup.
+        if ($blocked || empty($this->openTags[$tagName])) {
+            return false;
+        }
+
+        // Stop at an ancestor whose own insertion would already have closed
+        // any open <p>. Inserting an AUTOCLOSE_P element calls autoclose('p'),
+        // which moves the insertion point above the <p>, so no <p> can still
+        // be open further up. Elements that are BLOCK_TAG but not AUTOCLOSE_P
+        // (table, address, canvas, dd, hr, noscript, output, tfoot) are NOT
+        // boundaries, because they nest inside a <p> without closing it.
+        if ('p' === $tagName && 'p' !== $this->current->tagName) {
+            // The closest AUTOCLOSE_P ancestor, the current node excepted
+            $i = count($this->openAutocloseP) - (Elements::isA($this->current->tagName, Elements::AUTOCLOSE_P) ? 2 : 1);
+            if (empty($this->openAutocloseP[$i])) {
                 return false;
             }
-            if ($working->tagName === $tagName) {
+        }
+
+        for ($working = $this->current; $working instanceof \DOMElement; $working = $working->parentNode) {
+            $name = $working->tagName;
+            $this->forgetOpenTag($name);
+            if ($name === $tagName) {
+                // Every element from the current one up to $working is closed
+                // here, so the namespaces they pushed go with them.
+                for ($closed = $this->current; $closed !== $working; $closed = $closed->parentNode) {
+                    $this->popNamespaces($closed);
+                }
+                $this->popNamespaces($working);
                 $this->current = $working->parentNode;
+                $this->openTagsFrom = $this->current;
 
                 return true;
             }
+        }
 
-            // Stop at an ancestor whose own insertion would already have closed
-            // any open <p>. Inserting an AUTOCLOSE_P element calls autoclose('p'),
-            // which moves the insertion point above the <p>, so no <p> can still
-            // be open further up. Without this the walk runs to the document root
-            // on every block-level start tag, making deeply nested markup
-            // quadratic. Elements that are BLOCK_TAG but not AUTOCLOSE_P (table,
-            // address, canvas, dd, hr, noscript, output, tfoot) are NOT boundaries,
-            // because they nest inside a <p> without closing it.
-            if ('p' === $tagName
-                && $working !== $this->current
-                && Elements::isA($working->tagName, Elements::AUTOCLOSE_P)) {
-                return false;
-            }
-        } while ($working = $working->parentNode);
+        // Only reached when the DOM changed behind our back
+        $this->openTags = $this->openAutocloseP = array();
+        $this->openTagsFrom = null;
 
         return false;
+    }
+
+    private function rememberOpenTag(string $name): void
+    {
+        $this->openTags[$name] = isset($this->openTags[$name]) ? $this->openTags[$name] + 1 : 1;
+        if (Elements::isA($name, Elements::AUTOCLOSE_P)) {
+            $this->openAutocloseP[] = 'p' === $name;
+        }
+    }
+
+    private function forgetOpenTag(string $name): void
+    {
+        --$this->openTags[$name];
+        if (Elements::isA($name, Elements::AUTOCLOSE_P)) {
+            array_pop($this->openAutocloseP);
+        }
+    }
+
+    /**
+     * Removes the namespaces an element pushed onto $nsStack when it was opened.
+     *
+     * @param \DOMNode $element The element being closed.
+     */
+    protected function popNamespaces($element)
+    {
+        $id = spl_object_id($element);
+        if (isset($this->pushes[$id])) {
+            for ($i = 0; $i < $this->pushes[$id][0]; ++$i) {
+                array_shift($this->nsStack);
+            }
+            unset($this->pushes[$id]);
+        }
     }
 
     /**

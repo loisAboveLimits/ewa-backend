@@ -53,6 +53,7 @@ class Bic extends Constraint
         self::INVALID_BANK_CODE_ERROR => 'INVALID_BANK_CODE_ERROR',
         self::INVALID_COUNTRY_CODE_ERROR => 'INVALID_COUNTRY_CODE_ERROR',
         self::INVALID_CASE_ERROR => 'INVALID_CASE_ERROR',
+        self::INVALID_IBAN_COUNTRY_CODE_ERROR => 'INVALID_IBAN_COUNTRY_CODE_ERROR',
     ];
 
     public string $message = 'This is not a valid Business Identifier Code (BIC).';
@@ -104,7 +105,7 @@ class Bic extends Constraint
         $this->mode = $mode ?? $this->mode;
 
         if (null !== $this->iban && null !== $this->ibanPropertyPath) {
-            throw new ConstraintDefinitionException('The "iban" and "ibanPropertyPath" options of the Iban constraint cannot be used at the same time.');
+            throw new ConstraintDefinitionException('The "iban" and "ibanPropertyPath" options of the Bic constraint cannot be used at the same time.');
         }
 
         if (null !== $this->ibanPropertyPath && !class_exists(PropertyAccess::class)) {

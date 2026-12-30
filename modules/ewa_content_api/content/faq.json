@@ -1,0 +1,196 @@
+[
+  {
+    "id": "become-sponsor",
+    "weight": 10,
+    "en": {
+      "question": "How do I become a sponsor?",
+      "answer": "<p>Companies interested in sponsoring trainees can send their request through our Sponsors page, choosing the specializations and number of trainees they need, and our partnerships team will get in touch with you.</p>",
+      "link": {
+        "uri": "internal:/sponsors",
+        "title": "Send a sponsorship request"
+      }
+    },
+    "ar": {
+      "question": "كيف أصبح راعيًا؟",
+      "answer": "<p>يمكن للشركات الراغبة في رعاية المتدربين إرسال طلبها عبر صفحة الرعاة، مع تحديد التخصصات وعدد المتدربين المطلوبين، وسيتواصل معكم فريق الشراكات.</p>",
+      "link": {
+        "uri": "internal:/sponsors",
+        "title": "أرسل طلب رعاية"
+      }
+    }
+  },
+  {
+    "id": "get-sponsored",
+    "weight": 20,
+    "en": {
+      "question": "How can I get sponsored?",
+      "answer": "<p>Register your details with EWA. When a sponsoring company contacts the Academy, we reach out to the applicants who match its requirements.</p>",
+      "link": null
+    },
+    "ar": {
+      "question": "كيف أحصل على رعاية من إحدى الشركات؟",
+      "answer": "<p>سجّل بياناتك لدى الأكاديمية، وعندما تتواصل معنا شركة راعية نتواصل مع المتقدمين الذين تنطبق عليهم متطلباتها.</p>",
+      "link": null
+    }
+  },
+  {
+    "id": "accommodation",
+    "weight": 30,
+    "en": {
+      "question": "Is accommodation available for trainees?",
+      "answer": "<p>Yes. EWA provides trainee housing with a capacity of 300 trainees.</p>",
+      "link": null
+    },
+    "ar": {
+      "question": "هل يتوفر سكن للمتدربين؟",
+      "answer": "<p>نعم، توفر الأكاديمية سكنًا للمتدربين بسعة 300 متدرب.</p>",
+      "link": null
+    }
+  },
+  {
+    "id": "registration-opens",
+    "weight": 40,
+    "en": {
+      "question": "When does registration open?",
+      "answer": "<p>Registration is open all year round. Because training is linked to employment, each intake depends on the needs of the sponsoring companies.</p>",
+      "link": null
+    },
+    "ar": {
+      "question": "متى يبدأ التسجيل؟",
+      "answer": "<p>التسجيل مفتوح طوال العام، ولأن التدريب مرتبط بالتوظيف فإن كل دفعة تعتمد على احتياج الشركات الراعية.</p>",
+      "link": null
+    }
+  },
+  {
+    "id": "priority",
+    "weight": 50,
+    "en": {
+      "question": "Is registration prioritized by application date?",
+      "answer": "<p>No. Applications are not prioritized by the date they were submitted.</p>",
+      "link": null
+    },
+    "ar": {
+      "question": "هل هناك أولوية في التسجيل حسب تاريخ التقديم؟",
+      "answer": "<p>لا، لا توجد أولوية في التسجيل حسب تاريخ تقديم الطلب.</p>",
+      "link": null
+    }
+  },
+  {
+    "id": "specializations",
+    "weight": 60,
+    "en": {
+      "question": "What specializations does EWA offer?",
+      "answer": "<p>EWA specializes in the water and power sectors. You can find every program, with its details, on the Programs page.</p>",
+      "link": {
+        "uri": "internal:/programs",
+        "title": "Browse our programs"
+      }
+    },
+    "ar": {
+      "question": "ما التخصصات التي تقدمها الأكاديمية؟",
+      "answer": "<p>تتخصص الأكاديمية في قطاعي المياه والطاقة، ويمكنك الاطلاع على جميع البرامج وتفاصيلها في صفحة البرامج.</p>",
+      "link": {
+        "uri": "internal:/programs",
+        "title": "تصفح برامجنا"
+      }
+    }
+  },
+  {
+    "id": "requirements",
+    "weight": 70,
+    "en": {
+      "question": "What are the admission requirements?",
+      "answer": "<p>Applicants must meet all of the following:</p>\n<ul>\n  <li>Saudi nationality.</li>\n  <li>Under 24 years of age.</li>\n  <li>A high school average of at least 75%.</li>\n  <li>At least 60% in both the General Aptitude (Qudurat) and Achievement (Tahsili) tests of the National Center for Assessment.</li>\n  <li>No previous support from the Human Resources Development Fund (HRDF).</li>\n  <li>Not registered with the General Organization for Social Insurance (GOSI). Applicants who are registered must provide a statement of their periods out of work before starting.</li>\n  <li>Pass the English and Mathematics placement tests.</li>\n  <li>Pass the personal interview.</li>\n  <li>Pass a medical examination at an approved medical center.</li>\n  <li>Complete the online application.</li>\n</ul>",
+      "link": null
+    },
+    "ar": {
+      "question": "ما شروط القبول؟",
+      "answer": "<p>يجب أن تنطبق على المتقدم جميع الشروط التالية:</p>\n<ul>\n  <li>أن يكون سعودي الجنسية.</li>\n  <li>ألا يتجاوز عمره 24 عامًا.</li>\n  <li>ألا تقل نسبة الثانوية العامة عن 75%.</li>\n  <li>ألا تقل نسبة كل من اختبار القدرات العامة والاختبار التحصيلي (المركز الوطني للقياس) عن 60%.</li>\n  <li>ألا يكون قد حصل على دعم سابق من صندوق تنمية الموارد البشرية (هدف).</li>\n  <li>ألا يكون مسجلًا في المؤسسة العامة للتأمينات الاجتماعية، وإن كان مسجلًا فعليه تقديم بيان بفترات الانقطاع عن العمل قبل البدء.</li>\n  <li>اجتياز اختباري تحديد المستوى في اللغة الإنجليزية والرياضيات.</li>\n  <li>اجتياز المقابلة الشخصية.</li>\n  <li>اجتياز الفحص الطبي في أحد المراكز الطبية المعتمدة.</li>\n  <li>تعبئة طلب التقديم الإلكتروني.</li>\n</ul>",
+      "link": null
+    }
+  },
+  {
+    "id": "non-saudi",
+    "weight": 80,
+    "en": {
+      "question": "Can non-Saudis or children of Saudi mothers apply?",
+      "answer": "<p>No. Registration is open to Saudi nationals only.</p>",
+      "link": null
+    },
+    "ar": {
+      "question": "هل يُقبل غير السعوديين أو أبناء المواطنات السعوديات؟",
+      "answer": "<p>لا، التسجيل متاح للمواطنين السعوديين فقط.</p>",
+      "link": null
+    }
+  },
+  {
+    "id": "another-company",
+    "weight": 90,
+    "en": {
+      "question": "If I'm not accepted after an interview with one company, can I interview with another?",
+      "answer": "<p>Yes, as long as you meet the requirements of the other sponsoring company.</p>",
+      "link": null
+    },
+    "ar": {
+      "question": "إذا لم أُقبل بعد المقابلة لدى إحدى الشركات، هل يمكنني إجراء مقابلة مع شركة أخرى؟",
+      "answer": "<p>نعم، متى ما استوفيت متطلبات الشركة الراعية الأخرى.</p>",
+      "link": null
+    }
+  },
+  {
+    "id": "id-card",
+    "weight": 100,
+    "en": {
+      "question": "When will I receive my trainee ID card?",
+      "answer": "<p>You receive your trainee ID card on your first day at the Academy.</p>",
+      "link": null
+    },
+    "ar": {
+      "question": "متى أحصل على بطاقة المتدرب؟",
+      "answer": "<p>تُصرف بطاقة المتدرب من أول يوم لك في الأكاديمية.</p>",
+      "link": null
+    }
+  },
+  {
+    "id": "distance-learning",
+    "weight": 110,
+    "en": {
+      "question": "Can I study through distance learning?",
+      "answer": "<p>No. Training is delivered on campus. EWA's e-learning portal supports the theoretical part of the courses only.</p>",
+      "link": null
+    },
+    "ar": {
+      "question": "هل يمكنني الدراسة عن بُعد؟",
+      "answer": "<p>لا، التدريب حضوري في مقر الأكاديمية، وتُستخدم بوابة التعلم الإلكتروني للجزء النظري من المقررات فقط.</p>",
+      "link": null
+    }
+  },
+  {
+    "id": "reapply",
+    "weight": 120,
+    "en": {
+      "question": "If I withdraw, can I apply again?",
+      "answer": "<p>If you have already been registered under the Human Resources Development Fund (HRDF) support, you can't be registered again.</p>",
+      "link": null
+    },
+    "ar": {
+      "question": "إذا انسحبت، هل يمكنني التقديم مرة أخرى؟",
+      "answer": "<p>إذا سبق تسجيلك ضمن دعم صندوق تنمية الموارد البشرية (هدف) فلا يمكن تسجيلك مرة أخرى.</p>",
+      "link": null
+    }
+  },
+  {
+    "id": "no-response",
+    "weight": 130,
+    "en": {
+      "question": "What if I don't hear back about my application?",
+      "answer": "<p>If you don't receive a text message or a call within two weeks of applying, your application hasn't been shortlisted for that program — but you may still be considered for other EWA programs.</p>",
+      "link": null
+    },
+    "ar": {
+      "question": "ماذا لو لم يصلني رد على طلبي؟",
+      "answer": "<p>إذا لم تصلك رسالة نصية أو مكالمة خلال أسبوعين من التقديم، فهذا يعني أن طلبك لم يُرشح لهذا البرنامج، وقد يُنظر فيه لبرامج أخرى تقدمها الأكاديمية.</p>",
+      "link": null
+    }
+  }
+]

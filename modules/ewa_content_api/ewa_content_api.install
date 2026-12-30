@@ -13,6 +13,8 @@ use Drupal\ewa_content_api\Notifications;
 function ewa_content_api_install(): void {
   Notifications::useHtmlMailer();
   \Drupal\ewa_content_api\CompanyNeeds::ensureWebform();
+  \Drupal\ewa_content_api\Faq::ensureContentType();
+  \Drupal\ewa_content_api\Faq::seed();
 }
 
 /**
@@ -39,4 +41,16 @@ function ewa_content_api_update_10001(): string {
 function ewa_content_api_update_10002(): string {
   \Drupal\ewa_content_api\CompanyNeeds::ensureWebform();
   return 'Added the webform EWA Company Needs (Structure → Webforms).';
+}
+
+/**
+ * FAQ: the content type "FAQ" (questions of the website's /faq page), filled with the
+ * questions the website showed so far, in English and Arabic.
+ */
+function ewa_content_api_update_10003(): string {
+  \Drupal\ewa_content_api\Faq::ensureContentType();
+  $added = \Drupal\ewa_content_api\Faq::seed();
+  return $added
+    ? "Added the content type FAQ with $added questions (English + Arabic). Edit them under Content, type FAQ."
+    : 'The content type FAQ is ready (questions already there were kept).';
 }

@@ -27,8 +27,15 @@ use Symfony\Component\Validator\Exception\UnexpectedTypeException;
  */
 class ImageValidator extends FileValidator
 {
-    private const SVG_NUMBER = '-?[0-9]*\.?[0-9]+(?:e[+-]?[0-9]+)?';
+    // Possessive quantifiers: a run of digits can be matched in one way only, so that a number
+    // followed by something unexpected is rejected without trying every split of its digits
+    private const SVG_NUMBER = '-?(?:[0-9]*+\.)?[0-9]++(?:e[+-]?[0-9]++)?';
     private const SVG_LENGTH = self::SVG_NUMBER.'(?i:px|in|cm|mm|pt|pc|q)?';
+    // Skip what can come before the root element, so that only its own attributes are read
+    private const SVG_ROOT = '\A(?:\xEF\xBB\xBF)?(?:\s++|<\?(?:[^?]++|\?(?!>))*+\?>|<!--(?:[^-]++|-(?!->))*+-->|<!DOCTYPE[^\[>]*+(?:\[[^\]]*+\])?\s*+>)*+<svg(?::svg)?';
+    // Skip complete attributes so that text inside their values cannot be read as a size.
+    private const SVG_ATTRIBUTE = self::SVG_ROOT.'(?=[^<>]++>)(?:\s++[^\s=<>]++\s*+=\s*+(?:"[^"<>]*+"|\'[^\'<>]*+\'))*?\s++';
+    private const SVG_SEPARATOR = '(?:\s*+,\s*+|\s++)';
 
     public function validate(mixed $value, Constraint $constraint): void
     {
@@ -229,6 +236,11 @@ class ImageValidator extends FileValidator
                 throw new LogicException('Corrupted images detection requires installed and enabled GD extension.');
             }
 
+            // don't decode an image that is already invalid
+            if (\count($this->context->getViolations()) !== $violations) {
+                return;
+            }
+
             $resource = @imagecreatefromstring(file_get_contents($value));
 
             if (false === $resource) {
@@ -269,20 +281,34 @@ class ImageValidator extends FileValidator
             $content = (new File($value))->getContent();
         }
 
-        if (preg_match('/<svg[^<>]+width="(?<width>'.self::SVG_LENGTH.')"[^<>]*>/', $content, $widthMatches)) {
+        $width = $height = null;
+
+        if (preg_match('/'.self::SVG_ATTRIBUTE.'width\s*+=\s*+(?<quote>["\'])(?<width>'.self::SVG_LENGTH.')\k<quote>/', $content, $widthMatches)) {
             $width = self::convertSvgLengthToPixels($widthMatches['width']);
         }
 
-        if (preg_match('/<svg[^<>]+height="(?<height>'.self::SVG_LENGTH.')"[^<>]*>/', $content, $heightMatches)) {
+        if (preg_match('/'.self::SVG_ATTRIBUTE.'height\s*+=\s*+(?<quote>["\'])(?<height>'.self::SVG_LENGTH.')\k<quote>/', $content, $heightMatches)) {
             $height = self::convertSvgLengthToPixels($heightMatches['height']);
         }
 
-        if (preg_match('/<svg[^<>]+viewBox="'.self::SVG_NUMBER.' '.self::SVG_NUMBER.' (?<width>'.self::SVG_NUMBER.') (?<height>'.self::SVG_NUMBER.')"[^<>]*>/', $content, $viewBoxMatches)) {
-            $width ??= self::convertSvgLengthToPixels($viewBoxMatches['width']);
-            $height ??= self::convertSvgLengthToPixels($viewBoxMatches['height']);
+        if (preg_match('/'.self::SVG_ATTRIBUTE.'viewBox\s*+=\s*+(?<quote>["\'])\s*+'.self::SVG_NUMBER.self::SVG_SEPARATOR.self::SVG_NUMBER.self::SVG_SEPARATOR.'(?<width>'.self::SVG_NUMBER.')'.self::SVG_SEPARATOR.'(?<height>'.self::SVG_NUMBER.')\s*+\k<quote>/', $content, $viewBoxMatches)) {
+            $viewBoxWidth = self::convertSvgLengthToPixels($viewBoxMatches['width']);
+            $viewBoxHeight = self::convertSvgLengthToPixels($viewBoxMatches['height']);
+
+            // Like browsers, compute a missing dimension from the aspect ratio of the viewBox
+            if (0 < $viewBoxWidth && 0 < $viewBoxHeight) {
+                if (null !== $width) {
+                    $height ??= self::roundSvgPixels($width * $viewBoxHeight / $viewBoxWidth);
+                } elseif (null !== $height) {
+                    $width = self::roundSvgPixels($height * $viewBoxWidth / $viewBoxHeight);
+                } else {
+                    $width = $viewBoxWidth;
+                    $height = $viewBoxHeight;
+                }
+            }
         }
 
-        if (isset($width) && isset($height)) {
+        if (null !== $width && null !== $height) {
             return [$width, $height];
         }
 
@@ -308,6 +334,11 @@ class ImageValidator extends FileValidator
             default => 'q' === strtolower(substr($length, -1)) ? $value * 96 / 101.6 : $value,
         };
 
+        return self::roundSvgPixels($value);
+    }
+
+    private static function roundSvgPixels(int|float $value): int|float
+    {
         $roundedValue = round($value);
 
         return abs($value - $roundedValue) < 1e-10 ? (int) $roundedValue : $value;

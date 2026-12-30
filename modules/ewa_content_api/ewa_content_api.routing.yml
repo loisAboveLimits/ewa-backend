@@ -386,3 +386,14 @@ ewa_content_api.notification_preview:
   requirements:
     _permission: 'administer site configuration'
     lang: 'en|ar'
+
+# FAQ (content type "faq") for the Next.js page /faq, by Order:
+#   GET /api/faq/en   GET /api/faq/ar
+ewa_content_api.faq:
+  path: '/api/faq/{langcode}'
+  defaults:
+    _controller: '\Drupal\ewa_content_api\Controller\FaqApiController::list'
+  requirements:
+    _permission: 'access content'
+    langcode: '[a-z]{2,3}'
+  methods: [GET]

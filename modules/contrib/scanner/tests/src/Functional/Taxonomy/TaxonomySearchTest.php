@@ -90,6 +90,7 @@ class TaxonomySearchTest extends ScannerTestBase {
     $this->configureScannerScope(
       ["taxonomy_term:$this->vocabularyId"],
       [
+        "taxonomy_term:$this->vocabularyId:name",
         "taxonomy_term:$this->vocabularyId:field_text_long",
         "taxonomy_term:$this->vocabularyId:field_string",
       ],
@@ -119,6 +120,23 @@ class TaxonomySearchTest extends ScannerTestBase {
     $this->assertEquals('<p>The strawberry smoothie is ready.</p>', $term->field_text_long->value);
     // Untouched fields stay put.
     $this->assertEquals('Test short string', $term->field_string->value);
+  }
+
+  /**
+   * Tests replacing text in a taxonomy term's name, its label field.
+   *
+   * @throws \Behat\Mink\Exception\ResponseTextException
+   * @throws \Behat\Mink\Exception\ExpectationException
+   */
+  public function testReplaceTermName(): void {
+    $this->executeSearch('Scanner test');
+    $this->assertSession()->pageTextContains('Found 1 matches in 1 entities.');
+
+    $this->executeReplacement('Scanner test', 'Renamed');
+    $this->assertSession()->pageTextContains('1 entities processed.');
+
+    $term = $this->entityStorage()->loadUnchanged($this->termId);
+    $this->assertEquals('Renamed term', $term->getName());
   }
 
 }
